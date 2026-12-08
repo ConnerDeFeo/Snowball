@@ -41,6 +41,9 @@ function QuestionRow({ question, disabled, onRun }: QuestionRowProps) {
 
       {open && (
         <div className="flex flex-col gap-3 border-t border-secondary-ice p-3">
+          {question.answer && (
+            <p className="whitespace-pre-line rounded-md bg-secondary-ice p-3 text-sm text-slate-800">{question.answer}</p>
+          )}
           {question.evidence.length === 0 ? (
             <p className="text-sm text-slate-500">Not run yet.</p>
           ) : (

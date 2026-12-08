@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Awaitable, Callable, Optional
 
 from checklist import load
-from evidence import assemble, evidence_cache, plan_work
+from evidence import answer, assemble, evidence_cache, plan_work
 from evidence.extract import extract_and_store
 from evidence.fetch_sections import fetch_sections
 from utils.dynamo import companies_table
@@ -99,4 +99,5 @@ async def run_checklist(
                        i["block"].get("quarter"), i["block"]["section"], ev)
         for i, ev in done
     ]
-    return assemble.build(categories, entries)
+    result = assemble.build(categories, entries)
+    return await asyncio.to_thread(answer.attach, tckr, categories, result, True)

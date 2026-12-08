@@ -21,6 +21,7 @@ export interface EvidenceQuestion {
   section: string
   latest_only: boolean
   evidence: EvidenceItem[]
+  answer: string | null
 }
 
 export interface EvidenceCategory {

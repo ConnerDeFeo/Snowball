@@ -12,10 +12,10 @@ logger = logging.getLogger(__name__)
 # Shared messages call + logging, driven off already-built content blocks so
 # callers can either send one plain text block (invoke) or a cached-prefix +
 # tail split (invoke_cached) without duplicating the request/logging plumbing.
-def _create(system: str, content: list[dict], label: str = "") -> str:
+def _create(system: str, content: list[dict], label: str = "", model: str = MODEL_ID) -> str:
     start = time.perf_counter()
     response = client.messages.create(
-        model=MODEL_ID,
+        model=model,
         max_tokens=MAX_TOKENS,
         system=system,
         messages=[{"role": "user", "content": content}],
@@ -30,7 +30,7 @@ def _create(system: str, content: list[dict], label: str = "") -> str:
         "cache_read_tokens=%s cache_write_tokens=%s stop_reason=%s "
         "elapsed=%.2fs request_id=%s",
         label,
-        MODEL_ID,
+        model,
         usage.input_tokens,
         usage.output_tokens,
         cache_read,
@@ -50,8 +50,8 @@ def _create(system: str, content: list[dict], label: str = "") -> str:
     text = "".join(b.text for b in response.content if b.type == "text")
     return _strip_code_fence(text)
 
-def invoke(system: str, user: str) -> str:
-    return _create(system, [{"type": "text", "text": user}])
+def invoke(system: str, user: str, model: str = MODEL_ID, label: str = "") -> str:
+    return _create(system, [{"type": "text", "text": user}], label=label, model=model)
 
 # Same call, but splits the prompt into a cached prefix and a variable tail
 # with a cache_control breakpoint on the prefix. Callers must keep

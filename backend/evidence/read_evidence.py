@@ -1,13 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from checklist import load
-from evidence import assemble, evidence_cache
+from evidence import answer, assemble, evidence_cache
 from evidence.plan_work import sort_key
 from evidence.types import EvidenceResponse
 from utils import llm
 from utils.dynamo import evidence_table
 
-# Reads already-stored evidence without calling the LLM. Only evidence produced
+# Reads already-stored evidence and answers without calling the LLM. Only evidence produced
 # under the current prompt + model versions counts, so an edited question
 # shows no evidence until it is re-run.
 def read_evidence(tckr: str, start_year: int, end_year: int, category_id: str | None = None, question_id: str | None = None) -> list[dict]:
@@ -36,4 +36,4 @@ def read_evidence(tckr: str, start_year: int, end_year: int, category_id: str | 
                 q["id"], i["form"], i["year"], None if i["quarter"] == "FY" else i["quarter"], i["section"],
                 EvidenceResponse.model_validate_json(i["evidence_json"]),
             ))
-    return assemble.build(categories, entries)
+    return answer.attach(tckr, categories, assemble.build(categories, entries), False)

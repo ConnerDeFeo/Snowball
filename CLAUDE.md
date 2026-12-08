@@ -4,9 +4,10 @@
 Company-analysis system. It fetches public company documents (SEC filings) and
 answers an editable checklist of questions about them. The checklist is
 categories → questions; each question is answered by one agent that reads one 10-K/10-Q section
-and returns raw evidence (findings with verbatim snippets). There is no grading,
-scoring or summarizing step — the evidence is the result. A separate agent
-answers ad-hoc questions about the filings. It all runs as one Python backend.
+and returns raw evidence (findings with verbatim snippets). Claude Sonnet then
+writes one plain-text answer per question from that evidence. There is no grading
+or scoring step. A separate agent answers ad-hoc questions about the filings.
+It all runs as one Python backend.
 
 ## Architecture
 One FastAPI server in `backend/` (one container, published on :8080). It fetches
@@ -38,6 +39,8 @@ year window that has that section, its agent gets the section text plus the ques
 most recent filing. Evidence is cached in DynamoDB keyed by question and its
 version, so editing a question invalidates only that question's evidence.
 Questions that read the same section share an Anthropic prompt cache.
+Answers (`evidence/answer.py`) are stored in the evidence table, keyed by a hash
+of the evidence they were written from; reads never generate them.
 
 ### Front end rules
 
