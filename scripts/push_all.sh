@@ -6,9 +6,7 @@ set -e
 # image_name = local tag to build the image as
 # repo_name  = the ECR repo suffix (snowball/<repo_name>)
 images=(
-    "orchestrator"
-    "analysis-pipeline"
-    "review-pipeline"
+    "backend"
 )
  
 project_root=".."

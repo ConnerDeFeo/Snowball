@@ -1,5 +1,5 @@
 locals {
-    repositories = ["orchestrator", "analysis-pipeline", "review-pipeline"]
+    repositories = ["backend"]
 }
 
 # Add repositories for oeach of the repos

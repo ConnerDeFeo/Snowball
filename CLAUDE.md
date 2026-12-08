@@ -6,40 +6,31 @@ answers an editable checklist of questions about them. The checklist is
 categories → questions; each question is answered by one agent that reads one 10-K/10-Q section
 and returns raw evidence (findings with verbatim snippets). There is no grading,
 scoring or summarizing step — the evidence is the result. A separate agent
-answers ad-hoc questions about the filings. Three containers sit behind a Go
-orchestrator.
+answers ad-hoc questions about the filings. It all runs as one Python backend.
 
 ## Architecture
-Three containers:
+One FastAPI server in `backend/` (one container, published on :8080). It fetches
+documents, owns the checklist config, runs the checklist to produce evidence,
+and serves the review agent.
 
-1. **Go orchestrator** — entrypoint and routing; connects to the other two services.
-2. **Analysis pipeline** — fetches documents, owns the checklist config, and runs
-   the checklist to produce evidence.
-3. **LangChain review pipeline** — a generic question-asker over the filings.
-   - **Input:** `POST /review/{tckr}` with `{start_year, end_year, user_text, session_id?, mentions?}`.
-     `mentions` is a list of `{form, year, quarter?, section}`; each mentioned
-     section's full text is injected into the prompt for that turn.
-   - **Returns:** an SSE stream — `progress` frames for each tool call, then a
-     `result` frame `{answer, session_id}`. Multi-turn history is kept per `session_id`.
-   - **Tools:** `read_section` reads any cached 10-K/10-Q section from S3;
-     `get_evidence` fetches stored checklist evidence for a question by calling
-     the analysis pipeline's `GET /evidence/{tckr}`.
+The review agent is a generic LangChain question-asker over the filings.
+- **Input:** `POST /review/{tckr}` with `{start_year, end_year, user_text, session_id?, mentions?}`.
+  `mentions` is a list of `{form, year, quarter?, section}`; each mentioned
+  section's full text is injected into the prompt for that turn.
+- **Returns:** an SSE stream — `progress` frames for each tool call, then a
+  `result` frame `{answer, session_id}`. Multi-turn history is kept per `session_id`.
+- **Tools:** `read_section` reads any cached 10-K/10-Q section from S3;
+  `get_evidence` reads stored checklist evidence for a question.
 
-### Go orchestrator layout
-- `cmd/orchestrator/main.go` — main entrypoint
-- `internal/api/` — **generic** HTTP routing shared across everything
-- `internal/analysis-pipeline/` — client/logic specific to the analysis pipeline container
-- `internal/review-pipeline/` — client/logic specific to the review pipeline container
-
-Rule of thumb: `internal/api/` stays generic. Anything specific to a downstream
-container lives in that container's folder, not in `api/`.
-
-### Analysis pipeline layout
+### Backend layout
 - `document_retrieval/` — fetches public company documents; calls `utils/` to cache them to S3
 - `checklist/` — CRUD for categories, questions (config lives in DynamoDB, editable without a redeploy)
 - `evidence/` — runs the checklist: fetches sections, calls Claude (Anthropic SDK) per question, caches and reads back evidence
-- `utils/` — shared helpers (S3, Dynamo wrappers, Anthropic LLM client, SSE)
-- `routes/` — HTTP route handlers (`/checklist...`, `/evidence...`, `/documents`, `/companies`)
+- `tools/` — the review agent and its tools
+- `filings/` — reads of cached filings for the review agent
+- `context/` — builds the review agent's prompt context
+- `utils/` — shared helpers (S3, Dynamo wrappers, Anthropic LLM clients, SSE)
+- `routes/` — HTTP route handlers (`/checklist...`, `/evidence...`, `/documents`, `/companies`, `/review`)
 
 How a run works: a question targets one `form#section`. For each filing in the
 year window that has that section, its agent gets the section text plus the question text

@@ -18,52 +18,48 @@ Point it at a ticker. It pulls the 10-Ks, 10-Qs, and proxy statements straight f
 
 ## Quickstart
 
-**Prerequisites:** Docker, AWS credentials in `~/.aws` with S3/DynamoDB access in `us-east-2`, an Anthropic login profile (`ant auth login`; Windows keeps it in `%APPDATA%\Anthropic`, mounted into the containers by `docker-compose.yml`), and Node 20+ for the frontend.
+**Prerequisites:** Docker, AWS credentials in `~/.aws` with S3/DynamoDB access in `us-east-2`, an Anthropic API key, and Node 20+ for the frontend.
 
 ```bash
 # EDGAR requires an identity string on every request
 mkdir -p secrets && cp secrets.example/EDGAR_IDENTITY.txt secrets/
 # edit secrets/EDGAR_IDENTITY.txt with your name and email
 
-docker compose up            # orchestrator on :8080, both pipelines behind it
+# docker compose reads the key from .env
+cp .env.example .env         # then set ANTHROPIC_API_KEY
+
+docker compose up            # backend on :8080
 
 cd frontend
 cp .env.example .env
 npm install && npm run dev   # UI on :5173, proxying /api -> :8080
 ```
 
-Infrastructure (S3 bucket, DynamoDB tables, ECR repos, VPC, IAM) is defined in `terraform/` — `terraform apply` from that directory provisions it.
+Infrastructure (S3 bucket, DynamoDB tables, ECR repo) is defined in `terraform/` — `terraform apply` from that directory provisions it.
 
 ---
 
 ## Architecture
 
-Three containers behind a Go orchestrator. Go handles routing and stream proxying where throughput matters; Python handles everything touching an LLM.
+A React frontend and one Python backend.
 
 ```mermaid
 flowchart LR
     UI["React + TypeScript<br/>Vite · Tailwind"]
-    ORCH["Go Orchestrator<br/>routing · SSE proxy"]
-    AP["Analysis Pipeline<br/>FastAPI"]
-    RP["Review Pipeline<br/>FastAPI · LangChain"]
+    API["Backend<br/>FastAPI · LangChain"]
     EDGAR[("SEC EDGAR")]
-    BR["Anthropic API<br/>Claude Haiku 5.5"]
+    BR["Anthropic API<br/>Claude"]
     S3[("S3<br/>filing sections")]
     DDB[("DynamoDB<br/>checklist · evidence")]
 
-    UI -->|"HTTP + SSE"| ORCH
-    ORCH -->|"checklist · evidence · documents"| AP
-    ORCH -->|"review Q&A"| RP
-    AP --> EDGAR
-    AP --> BR
-    AP --> S3
-    AP --> DDB
-    RP --> BR
-    RP --> S3
-    RP -->|"stored evidence"| AP
+    UI -->|"HTTP + SSE"| API
+    API --> EDGAR
+    API --> BR
+    API --> S3
+    API --> DDB
 ```
 
-**Request path for a checklist run:** the browser opens an SSE stream to the orchestrator, which proxies it to the analysis pipeline. That pipeline fetches each unique filing section once, fans out one Claude call per sub-agent per filing, and emits a progress event per completed call — so the UI shows real per-section progress rather than a spinner.
+**Request path for a checklist run:** the browser opens an SSE stream to the backend, which fetches each unique filing section once, fans out one Claude call per sub-agent per filing, and emits a progress event per completed call — so the UI shows real per-section progress rather than a spinner.
 
 ---
 
@@ -79,13 +75,11 @@ flowchart LR
 
 **Concurrency with failure isolation.** LLM fan-out is capped by a semaphore, and the asyncio thread pool is explicitly resized — the default (`min(32, cpu_count + 4)`) caps a 2-vCPU instance below the worker count, and these threads are all I/O-wait, so the ceiling is artificial. A single sub-agent call failing (unparseable JSON after retries, say) is logged and skipped: that sub-agent ends up with less evidence, instead of the whole run aborting.
 
-**Grounded Q&A over the filings.** The review pipeline gives a LangChain agent two tools: `read_section` for any cached filing section, and `get_evidence` for the stored checklist evidence (fetched from the analysis pipeline, so version filtering isn't duplicated). Sections the user @-mentions are injected in full, and a manifest of what's cached is in the system prompt, so answers come from the actual filing text.
+**Grounded Q&A over the filings.** The review route gives a LangChain agent two tools: `read_section` for any cached filing section, and `get_evidence` for the stored checklist evidence (read through the same code as the UI, so version filtering isn't duplicated). Sections the user @-mentions are injected in full, and a manifest of what's cached is in the system prompt, so answers come from the actual filing text.
 
-**Streaming end to end.** Progress events originate in the Python run loop, cross the Go orchestrator through a dedicated SSE proxy, and drive a reducer in React. One mechanism, three languages, no polling.
+**Streaming end to end.** Progress events originate in the Python run loop and drive a reducer in React. One mechanism, no polling.
 
-**Infrastructure as code.** Terraform defines the VPC, S3 bucket, five DynamoDB tables, ECR repositories, and IAM roles, with remote state in S3 and lockfile-based locking. Containers are built and pushed to ECR via scripts in `scripts/`, then run on EC2 with `docker-compose.prod.yml` pinned to commit-SHA image tags.
-
-**Kubernetes migration, in progress.** All three services have manifests in `k8s/` — a deployment and service per container, plus ServiceAccounts for the two Python pipelines — running against a local cluster today. The AWS side is written but not yet applied: an EKS module using Auto Mode compute on the VPC's private subnets, and pod-level AWS access granted through **EKS Pod Identity associations** rather than the older IRSA annotation pattern, so the pipelines get scoped Bedrock/S3/DynamoDB permissions without long-lived credentials. What remains is provisioning the cluster and wiring the associations to the ServiceAccounts. Production currently runs on EC2 via Docker Compose — the migration is deliberately staged rather than half-deployed.
+**Infrastructure as code.** Terraform defines the S3 bucket, five DynamoDB tables and the ECR repository, with remote state in S3 and lockfile-based locking. Containers are built and pushed to ECR via scripts in `scripts/`, then run on EC2 with `docker-compose.prod.yml` pinned to commit-SHA image tags.
 
 ---
 
@@ -93,29 +87,24 @@ flowchart LR
 
 | Technology | Where it's used | Why |
 | --- | --- | --- |
-| **Go** | Orchestrator | Routing and SSE proxying — the hot path that isn't LLM-bound |
-| **Python + FastAPI** | Both pipelines | Async I/O fan-out, and where the LLM ecosystem lives |
-| **Anthropic API** (Claude Haiku 5.5) | Evidence extraction, Q&A | Direct SDK access with prompt caching and OAuth-profile auth |
-| **LangChain** | Review pipeline | Agent loop with tool calling over filings and evidence |
+| **Python + FastAPI** | Backend | Async I/O fan-out, and where the LLM ecosystem lives |
+| **Anthropic API** (Claude Haiku 5.5) | Evidence extraction, Q&A | Direct SDK access with prompt caching |
+| **LangChain** | Review agent | Agent loop with tool calling over filings and evidence |
 | **edgartools** | Document retrieval | Section-level parsing of EDGAR HTML filings |
 | **DynamoDB** | Checklist, evidence, sessions | Composite-key access patterns; no relational needs |
 | **S3** | Filing section cache | Cheap, durable blob storage for re-retrieval avoidance |
 | **React 19 + TypeScript** | Frontend | Typed contracts against the API surface |
 | **Tailwind** | Styling | Consistency without a parallel CSS codebase |
-| **Docker Compose** | Local + prod | Same three containers in both environments |
+| **Docker Compose** | Local + prod | Same backend container in both environments |
 | **Terraform** | AWS infrastructure | Reproducible provisioning, remote state |
-| **Kubernetes** | Manifests written, local cluster | Migration target for the EC2 deployment |
 
 ---
 
 ## Repo map
 
 ```
-orchestrator/        Go — HTTP routing, SSE proxying, per-service clients
-analysis-pipeline/   Python — EDGAR retrieval, checklist config, evidence extraction
-review-pipeline/     Python — LangChain agent for Q&A over filings and evidence
+backend/             Python — EDGAR retrieval, checklist, evidence extraction, Q&A agent
 frontend/            React + TypeScript + Tailwind
-terraform/           VPC, S3, DynamoDB, ECR, IAM (EKS module written, not applied)
-k8s/                 Deployments, services, ServiceAccounts for all three containers
+terraform/           S3, DynamoDB, ECR (EKS and VPC modules commented out)
 scripts/             ECR login/push, endpoint smoke tests
 ```

@@ -1,33 +1,16 @@
 # docker-compose.prod.yml — run this one on EC2
 services:
-  review-pipeline:
-    image: 857360184083.dkr.ecr.us-east-2.amazonaws.com/snowball/review-pipeline:bd0f9ad
+  backend:
+    # Replace <tag> with the tag push_ecr.sh prints.
+    image: 857360184083.dkr.ecr.us-east-2.amazonaws.com/snowball/backend:<tag>
     restart: unless-stopped
-    environment:
-      - AWS_DEFAULT_REGION=us-east-2
-      - ANALYSIS_PIPELINE_URL=http://analysis-pipeline:8000
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-    depends_on:
-      - analysis-pipeline
-  analysis-pipeline:
-    image: 857360184083.dkr.ecr.us-east-2.amazonaws.com/snowball/analysis-pipeline:358f6a7
-    restart: unless-stopped
+    ports:
+      - "8080:8000"
     secrets:
       - EDGAR_IDENTITY
     environment:
       - AWS_DEFAULT_REGION=us-east-2
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-  orchestrator:
-    image: 857360184083.dkr.ecr.us-east-2.amazonaws.com/snowball/orchestrator:bd0f9ad
-    restart: unless-stopped
-    environment:
-      ANALYSIS_PIPELINE_URL: "http://analysis-pipeline:8000"
-      REVIEW_PIPELINE_URL: "http://review-pipeline:8000"
-    depends_on:
-      - analysis-pipeline
-      - review-pipeline
-    ports:
-      - "8080:8080"
 
 secrets:
   EDGAR_IDENTITY:

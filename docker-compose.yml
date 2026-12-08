@@ -1,20 +1,10 @@
 services:
-  review-pipeline:
+  backend:
     build:
-      context: ./review-pipeline
+      context: ./backend
       dockerfile: dockerfile
-    environment:
-      - AWS_DEFAULT_REGION=us-east-2
-      - ANALYSIS_PIPELINE_URL=http://analysis-pipeline:8000
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-    volumes:
-      - ~/.aws:/root/.aws:ro
-    depends_on:
-      - analysis-pipeline
-  analysis-pipeline:
-    build:
-      context: ./analysis-pipeline
-      dockerfile: dockerfile
+    ports:
+      - "8080:8000"
     secrets:
       - EDGAR_IDENTITY
     environment:
@@ -22,19 +12,6 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
     volumes:
       - ~/.aws:/root/.aws:ro
-
-  orchestrator:
-    build:
-      context: ./orchestrator
-      dockerfile: dockerfile
-    ports:
-      - "8080:8080"
-    environment:
-      ANALYSIS_PIPELINE_URL: "http://analysis-pipeline:8000"
-      REVIEW_PIPELINE_URL: "http://review-pipeline:8000"
-    depends_on:
-      - analysis-pipeline
-      - review-pipeline
 
 secrets:
   EDGAR_IDENTITY:
