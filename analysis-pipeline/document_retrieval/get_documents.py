@@ -9,6 +9,7 @@ from enums.FormType import FormType
 from document_retrieval.ProxyData import build_proxy_data
 from document_retrieval.financial_statements import build_statements
 from document_retrieval.store_8k import store_8k
+from document_retrieval.store_amendment import store_amendment
 from document_retrieval.store_insider import store_insider
 from utils.s3 import store
 from utils.dynamo import documents_table
@@ -133,6 +134,14 @@ def _process_insider(tckr: str, filing):
     logger.info("[%s] DONE   %s  %s  filed %s", thread_name, filing.form, tckr, filing.filing_date)
 
 
+def _process_amendment(tckr: str, filing):
+    """Download then store a single 10-K/A or 10-Q/A as markdown. Runs in a worker thread."""
+    thread_name = threading.current_thread().name
+    logger.info("[%s] START  %s  %s  filed %s", thread_name, filing.form, tckr, filing.filing_date)
+    store_amendment(tckr, filing)
+    logger.info("[%s] DONE   %s  %s  filed %s", thread_name, filing.form, tckr, filing.filing_date)
+
+
 async def get_documents(
     tckr: str,
     start_year: int,
@@ -152,6 +161,7 @@ async def get_documents(
       filings/<tckr>/DEF 14A/<filing_date>_<accession>/proxy.txt (+ data.json)
       filings/<tckr>/8-K/<filing_date>_<accession>/event.md (+ meta.json)
       filings/<tckr>/insiders/<filing_date>_<accession>/doc.md (+ meta.json)  (Form 4, 13D)
+      filings/<tckr>/amendments/<filing_date>_<accession>/doc.md (+ meta.json)  (10-K/A, 10-Q/A)
 
     If `on_progress` is given, it's awaited with a "start" event before any
     downloads begin and a "progress" event after each filing completes —
@@ -171,6 +181,7 @@ async def get_documents(
     proxy_filings = fetcher.fetch_multiple_proxy(start_year, end_year)
     eightk_filings = fetcher.fetch_multiple_8k(start_year, end_year)
     insider_filings = fetcher.fetch_multiple_insiders(start_year, end_year)
+    amendment_filings = fetcher.fetch_multiple_amendments(start_year, end_year)
 
     counts = {
         FormType.TEN_K.value: len(tenk_filings),
@@ -178,6 +189,7 @@ async def get_documents(
         FormType.PROXY.value: len(proxy_filings),
         FormType.EIGHT_K.value: len(eightk_filings),
         "Insiders": len(insider_filings),
+        "Amendments": len(amendment_filings),
     }
     total = sum(counts.values())
     logger.info(
@@ -234,6 +246,7 @@ async def get_documents(
     tasks += [_run(_process_proxy, f, FormType.PROXY.value) for f in proxy_filings]
     tasks += [_run(_process_8k, f, FormType.EIGHT_K.value) for f in eightk_filings]
     tasks += [_run(_process_insider, f, f.form) for f in insider_filings]
+    tasks += [_run(_process_amendment, f, f.form) for f in amendment_filings]
 
     await asyncio.gather(*tasks)  # re-raises first failure
 

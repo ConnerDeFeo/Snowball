@@ -8,6 +8,7 @@ import FinancialsView from '../features/financials/FinancialsView';
 import ProxiesView from '../features/proxies/ProxiesView';
 import EventsView from '../features/events/EventsView';
 import InsidersView from '../features/insiders/InsidersView';
+import AmendmentsView from '../features/amendments/AmendmentsView';
 import ChecklistEditor from '../features/checklist/ChecklistEditor';
 import { EDIT_CHECKLIST_VIEW } from '../constants/companyViews';
 import ChatView from '../features/company/subfeatures/chat/ChatView';
@@ -27,6 +28,7 @@ import { useFinancials } from '../hooks/useFinancials';
 import { useProxies } from '../hooks/useProxies';
 import { useEvents } from '../hooks/useEvents';
 import { useInsiders } from '../hooks/useInsiders';
+import { useAmendments } from '../hooks/useAmendments';
 import { recordRecent } from '../hooks/useRecents';
 import type { EvidenceCategory } from '../services/types/EvidenceTypes';
 
@@ -46,6 +48,7 @@ function Company() {
   const proxies = useProxies(tckr, range)
   const events = useEvents(tckr, range)
   const insiders = useInsiders(tckr, range)
+  const amendments = useAmendments(tckr, range)
 
   const onResult = useCallback(
     (categories: EvidenceCategory[]) => setSessionEvidence((prev) => [...prev, ...categories]),
@@ -65,14 +68,16 @@ function Company() {
   const { refresh: refreshProxies } = proxies
   const { refresh: refreshEvents } = events
   const { refresh: refreshInsiders } = insiders
+  const { refresh: refreshAmendments } = amendments
   useEffect(() => {
     if (state.phase === 'done') {
       refreshFinancials()
       refreshProxies()
       refreshEvents()
       refreshInsiders()
+      refreshAmendments()
     }
-  }, [state.phase, refreshFinancials, refreshProxies, refreshEvents, refreshInsiders])
+  }, [state.phase, refreshFinancials, refreshProxies, refreshEvents, refreshInsiders, refreshAmendments])
 
   // Opening Financials with nothing cached fetches the filings automatically.
   useAutoFetchFilings({
@@ -105,6 +110,15 @@ function Company() {
   useAutoFetchFilings({
     enabled: view === 'insiders',
     empty: !insiders.loading && !insiders.error && insiders.filings.length === 0,
+    busy: state.phase === 'fetching-docs' || state.phase === 'running',
+    fetch: () => start({ kind: 'documents-only' }),
+    key: `${tckr}:${range.start}-${range.end}`,
+  })
+
+  // And for Amendments (many companies have none; this only tries once per ticker/range).
+  useAutoFetchFilings({
+    enabled: view === 'amendments',
+    empty: !amendments.loading && !amendments.error && amendments.filings.length === 0,
     busy: state.phase === 'fetching-docs' || state.phase === 'running',
     fetch: () => start({ kind: 'documents-only' }),
     key: `${tckr}:${range.start}-${range.end}`,
@@ -173,7 +187,7 @@ function Company() {
       )}
       {view === 'financials' && (
         <div className="h-full overflow-y-auto p-6">
-          <div className="mb-4">
+          <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
           <FinancialsView
@@ -187,7 +201,7 @@ function Company() {
       )}
       {view === 'proxies' && (
         <div className="h-full overflow-y-auto p-6">
-          <div className="mb-4">
+          <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
           <ProxiesView
@@ -201,7 +215,7 @@ function Company() {
       )}
       {view === 'insiders' && (
         <div className="h-full overflow-y-auto p-6">
-          <div className="mb-4">
+          <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
           <InsidersView
@@ -216,7 +230,7 @@ function Company() {
       )}
       {view === 'events' && (
         <div className="h-full overflow-y-auto p-6">
-          <div className="mb-4">
+          <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
           <EventsView
@@ -225,6 +239,21 @@ function Company() {
             loading={events.loading}
             error={events.error}
             onRetry={events.refresh}
+            fetching={active}
+          />
+        </div>
+      )}
+      {view === 'amendments' && (
+        <div className="h-full overflow-y-auto p-6">
+          <div className="mb-4 empty:hidden">
+            <RunBanner state={state} />
+          </div>
+          <AmendmentsView
+            tckr={tckr}
+            filings={amendments.filings}
+            loading={amendments.loading}
+            error={amendments.error}
+            onRetry={amendments.refresh}
             fetching={active}
           />
         </div>

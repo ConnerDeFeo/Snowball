@@ -13,7 +13,7 @@ STATEMENTS = {
 }
 
 # Period columns are named by their end date, e.g. "2024-09-28 (FY)"; every
-# other column (concept, unit, dimension_*, ...) describes the row and is dropped.
+# other column (concept, unit, dimension_*, ...) describes the row.
 PERIOD_COLUMN = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
@@ -24,6 +24,10 @@ def _value(v):
         return float(v)
     except (TypeError, ValueError):
         return str(v)
+
+
+def _text(v) -> str | None:
+    return v if isinstance(v, str) and v else None
 
 
 def _shape(df: pd.DataFrame) -> dict | None:
@@ -39,7 +43,12 @@ def _shape(df: pd.DataFrame) -> dict | None:
             "label": label.strip(),
             "level": int(r.get("level", 0) or 0),
             "abstract": bool(r.get("abstract", False)),
-            "unit": r.get("unit") if isinstance(r.get("unit"), str) else None,
+            "unit": _text(r.get("unit")),
+            # concept + member identify the same line across filings.
+            "concept": _text(r.get("concept")),
+            "member": _text(r.get("dimension_member")),
+            # A balance at a date (not an amount over the period).
+            "instant": bool(r.get("point_in_time") == True),  # noqa: E712 - may be None/NaN
             "values": [_value(r[c]) for c in columns],
         })
     return {"columns": [str(c) for c in columns], "rows": rows}
@@ -58,7 +67,7 @@ def build_statements(report) -> dict:
             statement = getattr(financials, method)()
             if statement is None:
                 continue
-            shaped = _shape(statement.to_dataframe(view="standard", standard=False, include_unit=True))
+            shaped = _shape(statement.to_dataframe(view="standard", standard=False, include_unit=True, include_point_in_time=True))
         except Exception:
             logger.exception("could not build %s statement", key)
             continue

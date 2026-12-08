@@ -1,7 +1,7 @@
 from edgar import Company, set_identity, CompanyNotFoundError
 from dotenv import load_dotenv
 import os
-from enums.FormType import FormType, INSIDER_FORMS
+from enums.FormType import FormType, AMENDMENT_FORMS, INSIDER_FORMS
 
 # Set identity for EDGAR db
 load_dotenv()
@@ -55,7 +55,8 @@ class FetchDocuments:
 
     def fetch_multiple_10k(self, start_year: int, end_year: int):
         """Return filing handles (not yet downloaded) within [start_year, end_year]."""
-        filings = self.company.get_filings(form=FormType.TEN_K.value).filter(date=f"{start_year}-01-01:{end_year}-12-31")
+        # Amendments are often partial and would overwrite the original, so they're fetched separately.
+        filings = self.company.get_filings(form=FormType.TEN_K.value, amendments=False).filter(date=f"{start_year}-01-01:{end_year}-12-31")
 
         return list(filings)
 
@@ -71,7 +72,7 @@ class FetchDocuments:
     
     def fetch_multiple_10q(self, start_year: int, end_year: int):
         """Return filing handles (not yet downloaded) within [start_year, end_year]."""
-        filings = self.company.get_filings(form=FormType.TEN_Q.value).filter(date=f"{start_year}-01-01:{end_year}-12-31")
+        filings = self.company.get_filings(form=FormType.TEN_Q.value, amendments=False).filter(date=f"{start_year}-01-01:{end_year}-12-31")
 
         return list(filings)
 
@@ -96,6 +97,13 @@ class FetchDocuments:
     # 8-K Retrieval (Filing objects; stored as markdown, so no .obj() parse here)
     def fetch_multiple_8k(self, start_year: int, end_year: int):
         filings = self.company.get_filings(form=FormType.EIGHT_K.value).filter(date=f"{start_year}-01-01:{end_year}-12-31")
+
+        return list(filings)
+
+    # 10-K/A and 10-Q/A (Filing objects; stored as markdown)
+    def fetch_multiple_amendments(self, start_year: int, end_year: int):
+        forms = [f.value for f in AMENDMENT_FORMS]
+        filings = self.company.get_filings(form=forms).filter(date=f"{start_year}-01-01:{end_year}-12-31")
 
         return list(filings)
 

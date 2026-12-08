@@ -46,6 +46,10 @@ func NewRouter(apc *analysispipeline.Client, rpc *reviewpipeline.Client) *http.S
 	mux.HandleFunc("GET /insiders/{tckr}", apc.HandleInsiders)
 	mux.HandleFunc("GET /insiders/{tckr}/{filing_id}", apc.HandleInsiders)
 
+	// Amendments (10-K/A, 10-Q/A): list and single markdown body (plain JSON)
+	mux.HandleFunc("GET /amendments/{tckr}", apc.HandleAmendments)
+	mux.HandleFunc("GET /amendments/{tckr}/{filing_id}", apc.HandleAmendments)
+
 	// Company list (plain JSON, not SSE)
 	mux.HandleFunc("GET /companies", apc.HandleCompanies)
 

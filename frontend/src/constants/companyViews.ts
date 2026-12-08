@@ -5,6 +5,7 @@ export const COMPANY_VIEWS = [
   { value: 'proxies', label: 'Proxies' },
   { value: 'events', label: 'Events' },
   { value: 'insiders', label: 'Insiders' },
+  { value: 'amendments', label: 'Amendments' },
 ] as const
 
 // Not a tab in COMPANY_VIEWS: reached from the sidebar's "Edit checklist" button.

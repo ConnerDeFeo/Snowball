@@ -5,7 +5,9 @@ import Select from '../../shared/Select'
 import Spinner from '../../shared/Spinner'
 import Tabs from '../../shared/Tabs'
 import StatementTable from './StatementTable'
-import { STATEMENTS } from '../../constants/statements'
+import { mergeAnnual } from './mergeAnnual'
+import { mergeQuarterly } from './mergeQuarterly'
+import { FINANCIALS_MODES, STATEMENTS, type FinancialsMode } from '../../constants/statements'
 import type { FilingStatements, StatementKey } from '../../services/types/FinancialsTypes'
 
 interface FinancialsViewProps {
@@ -27,6 +29,7 @@ function filingLabel(f: FilingStatements): string {
 function FinancialsView({ filings, loading, error, onRetry, fetching }: FinancialsViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [statementKey, setStatementKey] = useState<StatementKey>('income')
+  const [mode, setMode] = useState<FinancialsMode>('annual')
 
   if (loading && filings.length === 0) {
     return <div className="h-64 animate-pulse rounded-2xl bg-secondary-ice" />
@@ -59,28 +62,38 @@ function FinancialsView({ filings, loading, error, onRetry, fetching }: Financia
   }
 
   const filing = filings.find((f) => filingId(f) === selectedId) ?? filings[0]
-  const statement = filing.statements[statementKey]
+  const statement =
+    mode === 'single'
+      ? filing.statements[statementKey]
+      : (mode === 'annual' ? mergeAnnual : mergeQuarterly)(filings, statementKey)
 
   return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs options={STATEMENTS} value={statementKey} onChange={setStatementKey} />
-        <div className="w-56">
-          <Select
-            value={filingId(filing)}
-            onChange={setSelectedId}
-            options={filings.map((f) => ({ value: filingId(f), label: filingLabel(f) }))}
-          />
+    <>
+      <div className="mb-4 flex justify-center">
+        <Tabs options={FINANCIALS_MODES} value={mode} onChange={setMode} />
+      </div>
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs options={STATEMENTS} value={statementKey} onChange={setStatementKey} />
+          {mode === 'single' && (
+            <div className="w-56">
+              <Select
+                value={filingId(filing)}
+                onChange={setSelectedId}
+                options={filings.map((f) => ({ value: filingId(f), label: filingLabel(f) }))}
+              />
+            </div>
+          )}
         </div>
-      </div>
-      <div className="mt-4">
-        {statement ? (
-          <StatementTable statement={statement} />
-        ) : (
-          <p className="text-sm text-slate-500">This filing has no {STATEMENTS.find((s) => s.value === statementKey)?.label.toLowerCase()} data.</p>
-        )}
-      </div>
-    </Card>
+        <div className="mt-4">
+          {statement ? (
+            <StatementTable statement={statement} />
+          ) : (
+            <p className="text-sm text-slate-500">No {STATEMENTS.find((s) => s.value === statementKey)?.label.toLowerCase()} data.</p>
+          )}
+        </div>
+      </Card>
+    </>
   )
 }
 

@@ -30,7 +30,8 @@ function StatementTable({ statement: raw }: StatementTableProps) {
                 className={`py-1.5 pr-4 ${row.abstract ? 'font-semibold text-slate-800' : 'text-slate-700'}`}
                 style={{ paddingLeft: `${row.level * INDENT_REM}rem` }}
               >
-                {row.label}
+                {/* A div, because browsers don't reliably apply min-width to a table cell. */}
+                <div className="min-w-56">{row.label}</div>
               </td>
               {row.values.map((value, j) => (
                 <td key={j} className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-slate-800">

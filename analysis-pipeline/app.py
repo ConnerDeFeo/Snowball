@@ -2,6 +2,7 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI
+from routes.amendments import router as amendments_router
 from routes.checklist import router as checklist_router
 from routes.companies import router as companies_router
 from routes.document_retrieval import router as document_retrieval_router
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 def create_app():
     app = FastAPI()
 
+    app.include_router(amendments_router)
     app.include_router(checklist_router)
     app.include_router(companies_router)
     app.include_router(document_retrieval_router)

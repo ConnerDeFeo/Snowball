@@ -4,6 +4,10 @@ export interface StatementRow {
   abstract: boolean
   unit: string | null
   values: (number | string | null)[]
+  // Missing on filings cached before these were stored.
+  concept?: string | null
+  member?: string | null
+  instant?: boolean
 }
 
 export interface Statement {
