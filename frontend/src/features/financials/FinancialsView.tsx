@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import type { useFinancialsSelection } from '../../hooks/useFinancialsSelection'
 import Card from '../../shared/Card'
 import EmptyState from '../../shared/EmptyState'
 import Select from '../../shared/Select'
@@ -7,8 +7,8 @@ import Tabs from '../../shared/Tabs'
 import StatementTable from './StatementTable'
 import { mergeAnnual } from './mergeAnnual'
 import { mergeQuarterly } from './mergeQuarterly'
-import { FINANCIALS_MODES, STATEMENTS, type FinancialsMode } from '../../constants/statements'
-import type { FilingStatements, StatementKey } from '../../services/types/FinancialsTypes'
+import { FINANCIALS_MODES, STATEMENTS } from '../../constants/statements'
+import type { FilingStatements } from '../../services/types/FinancialsTypes'
 
 interface FinancialsViewProps {
   filings: FilingStatements[]
@@ -16,6 +16,7 @@ interface FinancialsViewProps {
   error: string | null
   onRetry: () => void
   fetching: boolean
+  selection: ReturnType<typeof useFinancialsSelection>
 }
 
 function filingId(f: FilingStatements): string {
@@ -26,10 +27,8 @@ function filingLabel(f: FilingStatements): string {
   return f.quarter ? `${f.form} ${f.year} ${f.quarter}` : `${f.form} ${f.year}`
 }
 
-function FinancialsView({ filings, loading, error, onRetry, fetching }: FinancialsViewProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [statementKey, setStatementKey] = useState<StatementKey>('income')
-  const [mode, setMode] = useState<FinancialsMode>('annual')
+function FinancialsView({ filings, loading, error, onRetry, fetching, selection }: FinancialsViewProps) {
+  const { selectedId, setSelectedId, statementKey, setStatementKey, mode, setMode } = selection
 
   if (loading && filings.length === 0) {
     return <div className="h-64 animate-pulse rounded-2xl bg-secondary-ice" />

@@ -25,6 +25,7 @@ import { useChatDraft } from '../hooks/useChatDraft';
 import { useEvidenceRun } from '../hooks/useEvidenceRun';
 import { useEvidence } from '../hooks/useEvidence';
 import { useFinancials } from '../hooks/useFinancials';
+import { useFinancialsSelection } from '../hooks/useFinancialsSelection';
 import { useProxies } from '../hooks/useProxies';
 import { useEvents } from '../hooks/useEvents';
 import { useInsiders } from '../hooks/useInsiders';
@@ -43,6 +44,7 @@ function Company() {
   const { model, setModel, effort, setEffort } = useChatModel()
   const chat = useChat({ tckr, range, model, effort })
   const draft = useChatDraft()
+  const financialsSelection = useFinancialsSelection()
   const { serverEvidence, error, loading, refresh } = useEvidence(tckr, range)
   const financials = useFinancials(tckr, range)
   const proxies = useProxies(tckr, range)
@@ -196,6 +198,7 @@ function Company() {
             error={financials.error}
             onRetry={financials.refresh}
             fetching={active}
+            selection={financialsSelection}
           />
         </div>
       )}
