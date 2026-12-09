@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import ChatMessage from './ChatMessage'
 import { useScrollToBottom } from '../../../../hooks/useScrollToBottom'
+import Spinner from '../../../../shared/Spinner'
 import { CHAT_SUGGESTIONS } from '../../../../constants/chatSuggestions'
+import { FETCH_FILINGS_TOOL } from '../../../../constants/chatTools'
 import type { ChatMessage as ChatMessageType, ChatPart } from '../../../../hooks/useChat'
 
 interface ChatTranscriptProps {
@@ -45,7 +47,12 @@ function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscrip
   }
 
   // Waiting: nothing has streamed yet, or the last thing was a tool call still running.
-  const waiting = busy && (live.length === 0 || live[live.length - 1].kind === 'tool')
+  const lastPart = live[live.length - 1]
+  const waiting = busy && (!lastPart || lastPart.kind === 'tool')
+  const fetchingYears =
+    lastPart?.kind === 'tool' && lastPart.tool === FETCH_FILINGS_TOOL && Array.isArray(lastPart.args.years)
+      ? lastPart.args.years.join(', ')
+      : null
 
   return (
     <div ref={scrollRef} className="flex-1 overflow-y-auto">
@@ -54,7 +61,12 @@ function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscrip
           <ChatMessage key={i} {...m} />
         ))}
         {busy && live.length > 0 && <ChatMessage role="assistant" text="" parts={live} streaming />}
-        {waiting && <p className="animate-pulse text-sm text-slate-400">Thinking…</p>}
+        {waiting && fetchingYears && (
+          <p className="flex items-center gap-2 text-sm text-slate-500">
+            <Spinner /> Loading {fetchingYears} filings from SEC EDGAR… this can take a minute.
+          </p>
+        )}
+        {waiting && !fetchingYears && <p className="animate-pulse text-sm text-slate-400">Thinking…</p>}
       </div>
     </div>
   )
