@@ -13,13 +13,10 @@ function RecentList() {
         {recents.map((r) => (
           <li key={r.ticker}>
             <Link
-              to={`/company/${r.ticker}?start=${r.start_year}&end=${r.end_year}`}
+              to={`/company/${r.ticker}`}
               className="flex items-center justify-between rounded-lg px-3 py-1.5 text-sm text-slate-600 transition-colors hover:bg-white/60"
             >
               <span className="font-medium">{r.ticker}</span>
-              <span className="text-xs text-slate-400">
-                {r.start_year}–{r.end_year}
-              </span>
             </Link>
           </li>
         ))}

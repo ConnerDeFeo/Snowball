@@ -2,12 +2,11 @@ import ChatTranscript from './ChatTranscript'
 import ChatComposer from './ChatComposer'
 import type { useChat } from '../../../../hooks/useChat'
 import type { useChatDraft } from '../../../../hooks/useChatDraft'
-import type { YearRange } from '../../../../constants/yearRange'
 import type { ChatEffort, ChatModel } from '../../../../constants/chatModels'
 
 interface ChatViewProps {
   tckr: string
-  range: YearRange
+  years: number[] // loaded filing years, for the @-mention picker
   chat: ReturnType<typeof useChat>
   draft: ReturnType<typeof useChatDraft>
   inputRef: React.RefObject<HTMLTextAreaElement | null>
@@ -17,7 +16,7 @@ interface ChatViewProps {
   onEffortChange: (effort: ChatEffort) => void
 }
 
-function ChatView({ tckr, range, chat, draft, inputRef, model, onModelChange, effort, onEffortChange }: ChatViewProps) {
+function ChatView({ tckr, years, chat, draft, inputRef, model, onModelChange, effort, onEffortChange }: ChatViewProps) {
   return (
     <div className="flex h-full flex-col">
       <ChatTranscript
@@ -30,7 +29,7 @@ function ChatView({ tckr, range, chat, draft, inputRef, model, onModelChange, ef
       <ChatComposer
         busy={chat.busy}
         draft={draft}
-        range={range}
+        years={years}
         onSend={chat.send}
         onStop={chat.stop}
         inputRef={inputRef}

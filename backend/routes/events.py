@@ -5,10 +5,10 @@ from events.read_events import list_events, read_event
 router = APIRouter()
 
 
-# Metadata for every cached 8-K filed in the year range (newest first).
+# Metadata for every cached 8-K (newest first).
 @router.get("/events/{tckr}")
-def list_events_route(tckr: str, start_year: int, end_year: int):
-    return list_events(tckr, start_year, end_year)
+def list_events_route(tckr: str):
+    return list_events(tckr)
 
 
 # Markdown body of one 8-K.

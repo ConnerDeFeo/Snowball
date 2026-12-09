@@ -2,15 +2,15 @@ from concurrent.futures import ThreadPoolExecutor
 
 from checklist import load
 from evidence import answer, assemble, evidence_cache
-from evidence.plan_work import sort_key
+from evidence.plan_work import min_year, sort_key
 from evidence.types import EvidenceResponse
 from utils import llm
 from utils.dynamo import evidence_table
 
-# Reads already-stored evidence and answers without calling the LLM. Only evidence produced
+# Reads already-stored evidence (inside each question's years_back window) and answers without calling the LLM. Only evidence produced
 # under the current prompt + model versions counts, so an edited question
 # shows no evidence until it is re-run.
-def read_evidence(tckr: str, start_year: int, end_year: int, category_id: str | None = None, question_id: str | None = None) -> list[dict]:
+def read_evidence(tckr: str, category_id: str | None = None, question_id: str | None = None) -> list[dict]:
     categories = load.select(category_id, question_id)
     questions = [q for c in categories for q in c["questions"]]
 
@@ -26,7 +26,7 @@ def read_evidence(tckr: str, start_year: int, end_year: int, category_id: str | 
             _, _, _, _, version, model = item["evidence_key"].split("#")
             if model != llm.MODEL_ID or version != evidence_cache.version_tag(q):
                 continue
-            if start_year <= int(item["year"]) <= end_year:
+            if int(item["year"]) >= min_year(q):
                 kept.append(item)
 
         if q["latest_only"] and kept:

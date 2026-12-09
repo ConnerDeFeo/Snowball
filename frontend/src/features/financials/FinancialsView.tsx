@@ -50,7 +50,7 @@ function FinancialsView({ filings, loading, error, onRetry, fetching, selection 
     return (
       <EmptyState
         title="No financial statements yet"
-        description="Fetch filings for this year range to see them here."
+        description="Fetch filings to see them here."
         action={
           fetching && (
             <span className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Fetching filings…</span>

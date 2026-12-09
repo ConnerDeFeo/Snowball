@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from checklist import category, load, question
+from constants.years import DEFAULT_YEARS_BACK
 
 router = APIRouter()
 
@@ -22,6 +23,7 @@ class QuestionCreate(BaseModel):
     section: str
     order: int = 0
     latest_only: bool = False
+    years_back: int = DEFAULT_YEARS_BACK
 
 
 class QuestionEdit(BaseModel):
@@ -30,6 +32,7 @@ class QuestionEdit(BaseModel):
     section: str | None = None
     order: int | None = None
     latest_only: bool | None = None
+    years_back: int | None = None
 
 
 @router.get("/checklist")
@@ -61,12 +64,12 @@ def delete_category(category_id: str):
 
 @router.post("/checklist/{category_id}/questions")
 def create_question(category_id: str, req: QuestionCreate):
-    return {"id": question.create(category_id, req.text, req.form, req.section, req.order, req.latest_only)}
+    return {"id": question.create(category_id, req.text, req.form, req.section, req.order, req.latest_only, req.years_back)}
 
 
 @router.patch("/checklist/{category_id}/questions/{qid}")
 def edit_question(category_id: str, qid: str, req: QuestionEdit):
-    version = question.edit(category_id, qid, req.text, req.form, req.section, req.order, req.latest_only)
+    version = question.edit(category_id, qid, req.text, req.form, req.section, req.order, req.latest_only, req.years_back)
     return {"version": version}
 
 

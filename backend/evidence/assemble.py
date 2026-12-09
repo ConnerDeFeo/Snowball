@@ -20,7 +20,7 @@ def build(categories: list[dict], entries: list[dict]) -> list[dict]:
             "questions": [
                 {
                     "id": q["id"], "text": q["text"], "form": q["form"], "section": q["section"],
-                    "latest_only": q["latest_only"],
+                    "latest_only": q["latest_only"], "years_back": q["years_back"],
                     "evidence": sorted(by_question.get(q["id"], []), key=lambda e: sort_key(e["year"], e["quarter"])),
                 }
                 for q in c["questions"]

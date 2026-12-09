@@ -1,9 +1,8 @@
 import { get } from './API'
-import type { YearRange } from '../constants/yearRange'
 import type { AmendmentBody, AmendmentFiling } from './types/AmendmentsTypes'
 
-export function getAmendments(tckr: string, range: YearRange): Promise<AmendmentFiling[]> {
-  return get<AmendmentFiling[]>(`/amendments/${tckr}?start_year=${range.start}&end_year=${range.end}`)
+export function getAmendments(tckr: string): Promise<AmendmentFiling[]> {
+  return get<AmendmentFiling[]>(`/amendments/${tckr}`)
 }
 
 export function getAmendment(tckr: string, id: string): Promise<AmendmentBody> {

@@ -9,7 +9,7 @@ from context.mentions import render_mentions
 from filings.manifest import filings_manifest
 from pydantic import BaseModel
 from tools.agent import run_agent
-from utils.dynamo import review_sessions_table
+from utils.dynamo import companies_table, review_sessions_table
 from utils.sse import sse_response
 
 router = APIRouter()
@@ -22,8 +22,6 @@ class Mention(BaseModel):
     section: str
 
 class ReviewRequest(BaseModel):
-    start_year: int
-    end_year: int
     user_text: str
     session_id: str | None = None
     mentions: list[Mention] = []
@@ -34,20 +32,21 @@ class ReviewRequest(BaseModel):
 @router.post("/review/{tckr}")
 async def review(tckr:str, req: ReviewRequest):
     # 1. values come off the request body
-    start_year, end_year, user_text = req.start_year, req.end_year, req.user_text
+    user_text = req.user_text
     session_id = req.session_id or str(uuid4())
 
-    # 2. context for THIS company/window (blocking S3/HTTP/Dynamo calls, so off the event loop)
-    mentions_text, filings_text, checklist_text, history = await asyncio.gather(
+    # 2. context for THIS company (blocking S3/HTTP/Dynamo calls, so off the event loop)
+    mentions_text, filings_text, checklist_text, history, years_loaded = await asyncio.gather(
         asyncio.to_thread(render_mentions, tckr, [m.model_dump() for m in req.mentions]),
-        asyncio.to_thread(filings_manifest, tckr, start_year, end_year),
+        asyncio.to_thread(filings_manifest, tckr),
         asyncio.to_thread(get_checklist_manifest),
         asyncio.to_thread(review_sessions_table.get_history, session_id),
+        asyncio.to_thread(companies_table.get_years_loaded, tckr),
     )
 
     async def job(on_progress):
         answer, updated_history = await run_agent(
-            tckr, start_year, end_year, mentions_text, filings_text, checklist_text, user_text,
+            tckr, years_loaded, mentions_text, filings_text, checklist_text, user_text,
             history=history, on_progress=on_progress, model=req.model, effort=req.effort,
         )
         review_sessions_table.save_history(session_id, updated_history)

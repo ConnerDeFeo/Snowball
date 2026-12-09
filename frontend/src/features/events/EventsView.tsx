@@ -37,7 +37,7 @@ function EventsView({ tckr, events, loading, error, onRetry, fetching }: EventsV
     return (
       <EmptyState
         title="No events yet"
-        description="Fetch filings for this year range to see 8-Ks here."
+        description="Fetch filings to see 8-Ks here."
         action={fetching && <span className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Fetching filings…</span>}
       />
     )

@@ -3,19 +3,15 @@ from enums.Sections import *
 from utils.s3 import list_keys, retrieve
 
 
-def _in_range(year: int, start_year: int, end_year: int) -> bool:
-    return start_year <= year <= end_year
-
-
-def _fetch_10k_sections(tckr: str, sections: set[str], start_year: int, end_year: int) -> list[dict]:
+def _fetch_10k_sections(tckr: str, sections: set[str], min_year: int) -> list[dict]:
     # 10-K keys: filings/{tckr}/{form}/{year}/{section}.txt
     prefix = f"filings/{tckr}/{FormType.TEN_K.value}/"
     blocks = []
     for key in list_keys(prefix):
         year_str, filename = key[len(prefix):].split("/")
         section = filename.removesuffix(".txt")
-        if section not in sections or not _in_range(int(year_str), start_year, end_year):
-            continue  # not a requested section, or filing year outside the window
+        if section not in sections or int(year_str) < min_year:
+            continue  # not a requested section, or filed before the oldest year any question reads
         blocks.append({
             "form": FormType.TEN_K.value, 
             "year": year_str, 
@@ -25,14 +21,14 @@ def _fetch_10k_sections(tckr: str, sections: set[str], start_year: int, end_year
     return blocks
 
 
-def _fetch_10q_sections(tckr: str, sections: set[str], start_year: int, end_year: int) -> list[dict]:
+def _fetch_10q_sections(tckr: str, sections: set[str], min_year: int) -> list[dict]:
     # 10-Q keys: filings/{tckr}/{form}/{year}/{quarter}/{section}.txt
     prefix = f"filings/{tckr}/{FormType.TEN_Q.value}/"
     blocks = []
     for key in list_keys(prefix):
         year_str, quarter, filename = key[len(prefix):].split("/")
         section = filename.removesuffix(".txt")
-        if section not in sections or not _in_range(int(year_str), start_year, end_year):
+        if section not in sections or int(year_str) < min_year:
             continue
         blocks.append({
             "form": FormType.TEN_Q.value, 
@@ -44,17 +40,17 @@ def _fetch_10q_sections(tckr: str, sections: set[str], start_year: int, end_year
     return blocks
 
 
-def fetch_sections(tckr: str, start_year: int, end_year: int, locations: list[Section]) -> list[dict]:
+def fetch_sections(tckr: str, min_year: int, locations: list[Section]) -> list[dict]:
     """Fetch the cached S3 section text for each TenKSection/TenQSection in
-    `locations`, restricted to filings whose year falls within
-    [start_year, end_year]. Missing sections/filings are skipped silently."""
+    `locations`, for filings filed in `min_year` or later. Missing
+    sections/filings are skipped silently."""
     # split requested locations by form type, since each is stored under a different key layout
     tenk_sections = {loc.value for loc in locations if isinstance(loc, TenKSection)}
     tenq_sections = {loc.value for loc in locations if isinstance(loc, TenQSection)}
 
     blocks = []
     if tenk_sections:
-        blocks += _fetch_10k_sections(tckr, tenk_sections, start_year, end_year)
+        blocks += _fetch_10k_sections(tckr, tenk_sections, min_year)
     if tenq_sections:
-        blocks += _fetch_10q_sections(tckr, tenq_sections, start_year, end_year)
+        blocks += _fetch_10q_sections(tckr, tenq_sections, min_year)
     return blocks

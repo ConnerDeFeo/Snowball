@@ -5,23 +5,21 @@ import { SECTION_FORMS } from '../../../../enums/FormType'
 import { sectionsForForm } from '../../../../enums/Sections'
 import { QUARTERS } from '../../../../constants/quarters'
 import { displaySection } from '../../../../constants/categories'
-import type { YearRange } from '../../../../constants/yearRange'
 import type { SectionForm } from '../../../../enums/FormType'
 import type { Mention } from '../../../../services/types/ReviewTypes'
 
 interface MentionPickerProps {
-  range: YearRange
+  years: number[]
   onAdd: (mention: Mention) => void
   onClose: () => void
 }
 
-function MentionPicker({ range, onAdd, onClose }: MentionPickerProps) {
+function MentionPicker({ years, onAdd, onClose }: MentionPickerProps) {
   const [form, setForm] = useState<SectionForm>(SECTION_FORMS[0])
-  const [year, setYear] = useState(String(range.end))
+  const yearOptions = [...years].sort((a, b) => b - a).map(String)
+  const [year, setYear] = useState(yearOptions[0] ?? String(new Date().getFullYear()))
   const [quarter, setQuarter] = useState<string>(QUARTERS[0])
   const [section, setSection] = useState<string>(sectionsForForm(SECTION_FORMS[0])[0])
-
-  const years = Array.from({ length: range.end - range.start + 1 }, (_, i) => String(range.end - i))
 
   function handleFormChange(next: string) {
     const typed = next as SectionForm
@@ -38,7 +36,7 @@ function MentionPicker({ range, onAdd, onClose }: MentionPickerProps) {
     <div className="flex flex-col gap-2 rounded-xl border border-secondary-ice bg-white p-3 shadow-lg">
       <div className="flex gap-2">
         <Select value={form} onChange={handleFormChange} options={SECTION_FORMS.map((f) => ({ value: f, label: f }))} />
-        <Select value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />
+        <Select value={year} onChange={setYear} options={(yearOptions.length > 0 ? yearOptions : [year]).map((y) => ({ value: y, label: y }))} />
         {form === '10-Q' && (
           <Select value={quarter} onChange={setQuarter} options={QUARTERS.map((q) => ({ value: q, label: q }))} />
         )}

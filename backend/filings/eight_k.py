@@ -39,10 +39,12 @@ def _item_label(item: str) -> str:
     return f"Item {number} {title}" if title else f"Item {number}"
 
 
-# One line per cached 8-K in the year range (newest first): id | dates | items.
-def eight_k_list(tckr: str, start_year: int, end_year: int) -> str:
+# One line per cached 8-K (newest first): id | dates | items. `year` limits it to one filing year.
+def eight_k_list(tckr: str, year: int | None = None) -> str:
     lines = []
-    for m in list_events(tckr, start_year, end_year):
+    for m in list_events(tckr):
+        if year and not m["id"].startswith(str(year)):  # ids start with the filing date
+            continue
         items = "; ".join(_item_label(i) for i in m.get("items", [])) or "(no items detected)"
         lines.append(f"{m['id']} | filed {m['filing_date']} | event {m.get('date_of_report')} | {items}")
     return "\n".join(lines) or "(no 8-Ks cached)"

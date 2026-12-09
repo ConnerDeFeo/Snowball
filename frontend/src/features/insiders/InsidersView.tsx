@@ -41,7 +41,7 @@ function InsidersView({ tckr, filings, loading, error, onRetry, fetching }: Insi
     return (
       <EmptyState
         title="No insider filings yet"
-        description="Fetch filings for this year range to see Form 4 and 13D filings here."
+        description="Fetch filings to see Form 4 and 13D filings here."
         action={fetching && <span className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Fetching filings…</span>}
       />
     )

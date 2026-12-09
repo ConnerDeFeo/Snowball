@@ -20,9 +20,6 @@ logger = logging.getLogger(__name__)
 # while still overlapping the many per-filing downloads for a wide date range.
 MAX_FETCH_WORKERS = 8
 
-# Widest year range one fetch may cover.
-MAX_YEARS = 6
-
 # SEC sometimes returns a transient "File Unavailable" page instead of the filing.
 FETCH_ATTEMPTS = 3
 RETRY_DELAY_SECONDS = 2

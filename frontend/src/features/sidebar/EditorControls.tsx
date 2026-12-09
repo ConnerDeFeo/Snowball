@@ -10,7 +10,7 @@ function EditorControls() {
   if (!last) return null
 
   function go(view: CompanyView) {
-    navigate(`/company/${last!.ticker}?start=${last!.start_year}&end=${last!.end_year}&view=${view}`)
+    navigate(`/company/${last!.ticker}?view=${view}`)
   }
 
   return (

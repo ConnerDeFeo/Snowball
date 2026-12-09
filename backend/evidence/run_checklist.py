@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from typing import Awaitable, Callable, Optional
 
 from checklist import load
+from constants.years import DEFAULT_YEARS_BACK, last_years
+from document_retrieval.ensure_years import ensure_years
 from evidence import answer, assemble, evidence_cache, plan_work
 from evidence.extract import extract_and_store
 from evidence.fetch_sections import fetch_sections
@@ -17,20 +19,31 @@ def _block_id(block: dict) -> tuple:
     return (block["form"], block["year"], block.get("quarter"), block["section"])
 
 # Runs the selected part of the checklist (everything, one category, or one
-# question) for one ticker/period. Fetches each unique filing section once, and
+# question) for one ticker. Each question reads its own years_back window; any of
+# those years not loaded yet are downloaded first. Fetches each unique filing section once, and
 # runs the questions that share a section back-to-back so prompt
 # caching (see extract.extract_evidence) only pays to process that section's
 # text once per block instead of once per question.
 async def run_checklist(
     tckr: str,
-    start_year: int,
-    end_year: int,
     category_id: Optional[str] = None,
     question_id: Optional[str] = None,
     on_progress: Optional[Callable[[dict], Awaitable[None]]] = None,
 ) -> list[dict]:
     categories = await asyncio.to_thread(load.select, category_id, question_id)
-    blocks = await asyncio.to_thread(fetch_sections, tckr, start_year, end_year, plan_work.locations(categories))
+
+    # Download whatever years the questions need that aren't loaded yet. Its frames are
+    # forwarded as docs_start / docs_progress so they aren't mistaken for this run's own.
+    years = last_years(max((plan_work.window_years(q) for c in categories for q in c["questions"]), default=DEFAULT_YEARS_BACK))
+
+    async def docs_progress(frame: dict) -> None:
+        if on_progress:
+            await on_progress({**frame, "type": f"docs_{frame['type']}"})
+
+    if not await ensure_years(tckr, years, on_progress=docs_progress):
+        raise ValueError(f"no company found for ticker: {tckr}")
+
+    blocks = await asyncio.to_thread(fetch_sections, tckr, years[-1], plan_work.locations(categories))
     work = plan_work.plan(categories, blocks)
 
     # Evidence cached under the current prompt + model versions needs no LLM call.
@@ -92,7 +105,7 @@ async def run_checklist(
 
     if done:
         now = datetime.now(timezone.utc).isoformat()
-        await asyncio.to_thread(companies_table.upsert, tckr, start_year, end_year, now)
+        await asyncio.to_thread(companies_table.mark_graded, tckr, now)
 
     entries = [
         assemble.entry(i["question"]["id"], i["block"]["form"], i["block"]["year"],

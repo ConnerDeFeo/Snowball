@@ -24,9 +24,9 @@ export function lastCompany(): RecentCompany | undefined {
   return readLocalRecents()[0]
 }
 
-export function recordRecent(ticker: string, start: number, end: number) {
+export function recordRecent(ticker: string) {
   const existing = readLocalRecents().filter((r) => r.ticker !== ticker)
-  writeLocalRecents([{ ticker, start_year: start, end_year: end }, ...existing])
+  writeLocalRecents([{ ticker }, ...existing])
 }
 
 export function useRecents() {

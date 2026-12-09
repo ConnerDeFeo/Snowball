@@ -27,13 +27,13 @@ def _period_end(statements: dict) -> str:
     )
 
 
-def read_statements(tckr: str, start_year: int, end_year: int) -> list[dict]:
+def read_statements(tckr: str) -> list[dict]:
     filings = []
     for form in (FormType.TEN_K.value, FormType.TEN_Q.value):
         prefix = f"filings/{tckr}/{form}/"
         for key in list_keys(prefix):
             parsed = _parse(key, prefix)
-            if parsed is None or not start_year <= int(parsed[0]) <= end_year:
+            if parsed is None:
                 continue
             year, quarter = parsed
             filings.append({

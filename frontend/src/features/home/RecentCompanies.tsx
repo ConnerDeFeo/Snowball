@@ -11,7 +11,7 @@ function RecentCompanies() {
       {recents.map((r) => (
         <Link
           key={r.ticker}
-          to={`/company/${r.ticker}?start=${r.start_year}&end=${r.end_year}`}
+          to={`/company/${r.ticker}`}
           className="rounded-full border border-secondary-ice px-4 py-1.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-secondary-ice"
         >
           {r.ticker}

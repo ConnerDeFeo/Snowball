@@ -9,8 +9,6 @@ export interface Mention {
 }
 
 export interface ReviewRequest {
-  start_year: number
-  end_year: number
   user_text: string
   session_id?: string
   mentions?: Mention[]

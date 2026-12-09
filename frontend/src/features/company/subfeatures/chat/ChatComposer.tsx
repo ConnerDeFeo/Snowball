@@ -6,13 +6,12 @@ import Button from '../../../../shared/Button'
 import { displayMention } from '../../../../constants/categories'
 import { CHAT_DISCLOSURE } from '../../../../constants/chat'
 import type { ChatEffort, ChatModel } from '../../../../constants/chatModels'
-import type { YearRange } from '../../../../constants/yearRange'
 import type { Mention } from '../../../../services/types/ReviewTypes'
 
 interface ChatComposerProps {
   busy: boolean
   draft: ReturnType<typeof useChatDraft>
-  range: YearRange
+  years: number[]
   onSend: (text: string, mentions: Mention[]) => void
   onStop: () => void
   inputRef: React.RefObject<HTMLTextAreaElement | null>
@@ -23,7 +22,7 @@ interface ChatComposerProps {
   onNewChat?: () => void // omitted when there is nothing to reset
 }
 
-function ChatComposer({ busy, draft, range, onSend, onStop, inputRef, model, onModelChange, effort, onEffortChange, onNewChat }: ChatComposerProps) {
+function ChatComposer({ busy, draft, years, onSend, onStop, inputRef, model, onModelChange, effort, onEffortChange, onNewChat }: ChatComposerProps) {
   const { text, setText, mentions, setMentions } = draft
   const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -64,7 +63,7 @@ function ChatComposer({ busy, draft, range, onSend, onStop, inputRef, model, onM
     <div className="relative mx-auto w-full max-w-3xl p-3 pb-2">
       {pickerOpen && (
         <div className="absolute right-3 bottom-full left-3 mb-1">
-          <MentionPicker range={range} onAdd={(m) => setMentions((prev) => [...prev, m])} onClose={() => setPickerOpen(false)} />
+          <MentionPicker years={years} onAdd={(m) => setMentions((prev) => [...prev, m])} onClose={() => setPickerOpen(false)} />
         </div>
       )}
 

@@ -1,17 +1,17 @@
-import YearRangePicker from '../company/YearRangePicker'
+import LoadEarlier from '../company/LoadEarlier'
 import ViewNav from './ViewNav'
 import CompanyActions from '../company/CompanyActions'
 import Button from '../../shared/Button'
 import ProgressBar from '../../shared/ProgressBar'
 import type { RunState } from '../../hooks/evidenceRunReducer'
 import type { CompanyView } from '../../constants/companyViews'
-import type { YearRange } from '../../constants/yearRange'
 import type { EvidenceCategory } from '../../services/types/EvidenceTypes'
 
 interface CompanyControlsProps {
   tckr: string
-  range: YearRange
-  onRangeChange: (range: YearRange) => void
+  yearsLoaded: number[]
+  noEarlier: boolean
+  onLoadYear: (year: number) => void
   view: CompanyView
   onViewChange: (view: CompanyView) => void
   checklistCount: string
@@ -39,7 +39,12 @@ function CompanyControls(p: CompanyControlsProps) {
           </Button>
         )}
       </div>
-        <YearRangePicker range={p.range} onChange={p.onRangeChange} />
+      <LoadEarlier
+        yearsLoaded={p.yearsLoaded}
+        noEarlier={p.noEarlier}
+        busy={p.runState.phase === 'fetching-docs' || p.runState.phase === 'running'}
+        onLoad={p.onLoadYear}
+      />
       <ViewNav
         value={p.view}
         onChange={p.onViewChange}

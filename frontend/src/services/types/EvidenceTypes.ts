@@ -20,6 +20,7 @@ export interface EvidenceQuestion {
   form: string
   section: string
   latest_only: boolean
+  years_back: number
   evidence: EvidenceItem[]
   answer: string | null
 }
@@ -41,7 +42,10 @@ export type DocumentsFrame =
   | { type: 'done'; ticker: string }
   | ErrorFrame
 
+// docs_* frames report the filing download a run does first (same shape as DocumentsFrame's start/progress).
 export type EvidenceRunFrame =
+  | { type: 'docs_start'; total: number; counts: Record<string, number> }
+  | { type: 'docs_progress'; completed: number; total: number; form: string; filing_date: string }
   | { type: 'start'; total: number; cached: number }
   | {
       type: 'progress'

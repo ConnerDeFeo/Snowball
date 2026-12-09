@@ -4,6 +4,7 @@
 from fastapi import HTTPException
 
 from checklist.keys import META_SK
+from constants.years import DEFAULT_YEARS_BACK
 from utils.dynamo import checklist_table
 
 
@@ -13,7 +14,8 @@ def _shape(category_id: str, items: list[dict]) -> dict | None:
         return None
     questions = [
         {"id": q["sk"].removeprefix("Q#"), "text": q["text"], "form": q["form"], "section": q["section"],
-         "order": int(q["order"]), "latest_only": q["latest_only"], "version": q["version"]}
+         "order": int(q["order"]), "latest_only": q["latest_only"], "version": q["version"],
+         "years_back": int(q.get("years_back", DEFAULT_YEARS_BACK))}
         for q in items if q["sk"].startswith("Q#")
     ]
     questions.sort(key=lambda q: (q["order"], q["id"]))

@@ -29,7 +29,7 @@ function TransactionsTable({ filings, onSelect }: TransactionsTableProps) {
         <Tabs options={TRADE_FILTER_OPTIONS} value={filter} onChange={setFilter} />
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-500">No transactions in this range.</p>
+        <p className="text-sm text-slate-500">No transactions.</p>
       ) : (
         <div className="max-h-80 overflow-auto">
           <table className="w-full border-collapse text-sm">

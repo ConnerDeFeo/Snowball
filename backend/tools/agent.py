@@ -6,7 +6,8 @@ from typing import Awaitable, Callable, Optional
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessageChunk
 from langchain_core.tools import tool
-from document_retrieval.get_documents import MAX_YEARS, get_documents
+from constants.years import DEFAULT_YEARS_BACK, MIN_YEAR, current_year
+from document_retrieval.ensure_years import ensure_years
 from evidence.read_evidence import read_evidence
 from filings.eight_k import eight_k_list, read_8k as fetch_8k
 from filings.grep_filing import grep_filing
@@ -16,6 +17,9 @@ from filings.read_section import read_section as fetch_section
 from tools.tool_log import format_log, record_call, record_result
 from utils.chat_model import DEFAULT_EFFORT, DEFAULT_MODEL, chat_model
 
+# A single fetch_filings call may load at most this many years (matches the default window).
+MAX_FETCH_YEARS = DEFAULT_YEARS_BACK
+
 def _text_of(content) -> str:
     # Content is a str or a list of blocks; keep only the {"type": "text", "text": ...} ones (drops thinking).
     if isinstance(content, str):
@@ -24,7 +28,7 @@ def _text_of(content) -> str:
 
 
 async def run_agent(
-    tckr:str, start_year:int, end_year:int,
+    tckr:str, years_loaded:list[int],
     mentions_text:str, filings_manifest_text:str, checklist_manifest_text:str, user_text:str,
     # Prior turns for this session, as plain {"role","content"} dicts. The
     # mentioned sections and manifests are re-injected into the system prompt
@@ -79,17 +83,18 @@ async def run_agent(
         checklist question. Use the question id exactly as it appears in the checklist
         manifest (the id in square brackets)."""
         try:
-            return json.dumps(read_evidence(tckr, start_year, end_year, question_id=question_id))
+            return json.dumps(read_evidence(tckr, question_id=question_id))
         except Exception as e:
             return f"could not fetch evidence: {e}"
 
     @tool
-    def list_8k_filings() -> str:
-        """List this company's 8-K current reports in the year range, newest first: id,
-        filing date, event date, and the 8-K items (what each filing is about, e.g.
-        earnings results, officer changes, acquisitions). Pass an id to read_8k."""
+    def list_8k_filings(year: int = 0) -> str:
+        """List this company's cached 8-K current reports, newest first: id, filing date,
+        event date, and the 8-K items (what each filing is about, e.g. earnings results,
+        officer changes, acquisitions). Pass a filing year to list just that year (0 lists
+        every loaded year). Pass an id to read_8k."""
         try:
-            return eight_k_list(tckr, start_year, end_year)
+            return eight_k_list(tckr, year or None)
         except Exception as e:
             return f"could not list 8-Ks: {e}"
 
@@ -103,25 +108,30 @@ async def run_agent(
             return f"could not read 8-K: {e}"
 
     @tool
-    async def fetch_filings() -> str:
-        """Download this company's 10-K/10-Q/proxy/8-K filings for the year range from SEC EDGAR.
-        Call this first if the filings manifest is empty. Returns the updated manifest."""
-        if end_year < start_year or end_year - start_year >= MAX_YEARS:
-            return f"could not fetch filings: date range may span at most {MAX_YEARS} years"
+    async def fetch_filings(years: list[int]) -> str:
+        """Download this company's filings (10-K, 10-Q, proxy, 8-K, insider and amendment
+        filings) for the given filing years from SEC EDGAR, when those years are not in the
+        loaded years. A filing year is the year the filing was filed. Only a few years per call
+        (the tool tells you the limit). Returns the manifest lines for the years loaded."""
+        if not years or len(years) > MAX_FETCH_YEARS:
+            return f"could not fetch filings: give between 1 and {MAX_FETCH_YEARS} years"
+        if any(not MIN_YEAR <= y <= current_year() for y in years):
+            return f"could not fetch filings: years must be between {MIN_YEAR} and {current_year()}"
         try:
-            found = await get_documents(tckr, start_year, end_year)
+            found = await ensure_years(tckr, years)
         except Exception as e:
             return f"could not fetch filings: {e}"
         if not found:
             return f"could not fetch filings: no company found for ticker: {tckr}"
-        manifest = await asyncio.to_thread(filings_manifest, tckr, start_year, end_year)
-        return manifest or "(no sections found after fetching)"
+        manifest = await asyncio.to_thread(filings_manifest, tckr, years)
+        return manifest or "(no 10-K/10-Q sections or proxies found for those years)"
 
     agent = create_agent(
         model=chat_model(model, effort),
         tools=[read_section, grep_filing_tool, grep_proxy_tool, read_proxy, get_evidence, list_8k_filings, read_8k, fetch_filings],
         system_prompt=(
-            f"You answer questions about {tckr}'s SEC filings ({start_year}-{end_year}).\n\n"
+            f"You answer questions about {tckr}'s SEC filings.\n\n"
+            f"Loaded filing years: {', '.join(map(str, years_loaded)) or 'none'}. Anything outside them must be loaded with fetch_filings before you can read it.\n\n"
             f"Sections the user mentioned (full text, may be empty):\n{mentions_text or '(none)'}\n\n"
             f"Cached filings (year filed | form | period or proxy id, then section):\n{filings_manifest_text or '(none cached)'}\n\n"
             f"Checklist questions ([id] text):\n{checklist_manifest_text}\n\n"
@@ -134,7 +144,8 @@ async def run_agent(
             "Call get_evidence for the evidence behind a checklist question. "
             "For material events (earnings releases, executive changes, acquisitions, etc.) call "
             "list_8k_filings to browse the 8-Ks, then read_8k on the relevant ones. "
-            "If the filings manifest is empty, call fetch_filings before answering. "
+            "If the user asks about a year that is not in the loaded years, call fetch_filings with that year (or years) first. "
+            "If nothing is loaded at all, call fetch_filings for the last few years before answering. "
             "Cite the form, year and section you relied on. "
             "When you rely on figures from a tool result, state them explicitly in your answer. "
             "Earlier assistant turns end with a [Tools used this turn] log. That log is only a short digest "

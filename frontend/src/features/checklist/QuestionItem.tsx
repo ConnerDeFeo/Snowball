@@ -53,7 +53,7 @@ function QuestionItem({ categoryId, question, onChanged }: QuestionItemProps) {
             <p className="text-sm font-medium text-slate-800">{question.text}</p>
             <p className="mt-1 text-xs text-slate-400">
               {question.form} · {displaySection(question.section)}
-              {question.latest_only && ' · Latest filing only'}
+              {question.latest_only ? ' · Latest filing only' : ` · ${question.years_back} yr${question.years_back === 1 ? '' : 's'}`}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">

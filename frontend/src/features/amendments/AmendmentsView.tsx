@@ -37,7 +37,7 @@ function AmendmentsView({ tckr, filings, loading, error, onRetry, fetching }: Am
     return (
       <EmptyState
         title="No amendments"
-        description="No 10-K/A or 10-Q/A filings in this range."
+        description="No 10-K/A or 10-Q/A filings loaded."
         action={fetching && <span className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Fetching filings…</span>}
       />
     )

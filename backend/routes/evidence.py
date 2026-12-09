@@ -10,11 +10,11 @@ router = APIRouter()
 # Runs the checklist (all, one category, or one question) and streams progress.
 @router.get("/evidence/run/{tckr}")
 async def run_evidence_route(
-    tckr: str, start_year: int, end_year: int,
+    tckr: str,
     category_id: str | None = None, question_id: str | None = None,
 ):
     async def job(on_progress):
-        result = await run_checklist(tckr, start_year, end_year, category_id, question_id, on_progress=on_progress)
+        result = await run_checklist(tckr, category_id, question_id, on_progress=on_progress)
         return {"type": "result", "categories": result}
 
     return sse_response(job)
@@ -23,7 +23,7 @@ async def run_evidence_route(
 # Reads stored evidence without calling the LLM.
 @router.get("/evidence/{tckr}")
 def get_evidence_route(
-    tckr: str, start_year: int, end_year: int,
+    tckr: str,
     category_id: str | None = None, question_id: str | None = None,
 ):
-    return read_evidence(tckr, start_year, end_year, category_id, question_id)
+    return read_evidence(tckr, category_id, question_id)

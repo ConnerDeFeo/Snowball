@@ -6,10 +6,10 @@ from events.read_events import list_metas, read_file
 router = APIRouter()
 
 
-# Metadata for every cached 10-K/A and 10-Q/A filed in the year range (newest first).
+# Metadata for every cached 10-K/A and 10-Q/A (newest first).
 @router.get("/amendments/{tckr}")
-def list_amendments_route(tckr: str, start_year: int, end_year: int):
-    return list_metas(tckr, FOLDER, start_year, end_year)
+def list_amendments_route(tckr: str):
+    return list_metas(tckr, FOLDER)
 
 
 # Markdown body of one amendment.

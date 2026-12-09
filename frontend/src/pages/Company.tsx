@@ -14,7 +14,7 @@ import { EDIT_CHECKLIST_VIEW } from '../constants/companyViews';
 import ChatView from '../features/company/subfeatures/chat/ChatView';
 import { mergeEvidence } from '../features/company/mergeEvidence';
 import { countAnswered } from '../features/company/evidenceStats';
-import { useYearRange } from '../hooks/useYearRange';
+import { useCoverage } from '../hooks/useCoverage';
 import { useCompanyView } from '../hooks/useCompanyView';
 import { useSelectedCategory } from '../hooks/useSelectedCategory';
 import { useAutoFetchFilings } from '../hooks/useAutoFetchFilings';
@@ -35,37 +35,38 @@ import type { EvidenceCategory } from '../services/types/EvidenceTypes';
 
 function Company() {
   const { tckr = '' } = useParams<{ tckr: string }>()
-  const { range, setRange } = useYearRange()
   const { view, setView } = useCompanyView()
   const { categoryId, select: selectCategory } = useSelectedCategory()
   const [sessionEvidence, setSessionEvidence] = useState<EvidenceCategory[]>([])
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const { model, setModel, effort, setEffort } = useChatModel()
-  const chat = useChat({ tckr, range, model, effort })
+  const chat = useChat({ tckr, model, effort })
   const draft = useChatDraft()
   const financialsSelection = useFinancialsSelection()
-  const { serverEvidence, error, loading, refresh } = useEvidence(tckr, range)
-  const financials = useFinancials(tckr, range)
-  const proxies = useProxies(tckr, range)
-  const events = useEvents(tckr, range)
-  const insiders = useInsiders(tckr, range)
-  const amendments = useAmendments(tckr, range)
+  const coverage = useCoverage(tckr)
+  const { serverEvidence, error, loading, refresh } = useEvidence(tckr)
+  const financials = useFinancials(tckr)
+  const proxies = useProxies(tckr)
+  const events = useEvents(tckr)
+  const insiders = useInsiders(tckr)
+  const amendments = useAmendments(tckr)
 
   const onResult = useCallback(
     (categories: EvidenceCategory[]) => setSessionEvidence((prev) => [...prev, ...categories]),
     [],
   )
-  const { state, start, cancel } = useEvidenceRun({ tckr, range, onResult })
+  const { state, start, cancel } = useEvidenceRun({ tckr, onResult })
 
   useEffect(() => {
-    if (tckr) recordRecent(tckr, range.start, range.end)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- drops this tab's run results when ticker/range changes
+    if (tckr) recordRecent(tckr)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- drops this tab's run results when the ticker changes
     setSessionEvidence([])
     cancel() // clear the previous company's run state (and its error banner)
-  }, [tckr, range.start, range.end, cancel])
+  }, [tckr, cancel])
 
-  // A finished run may have just downloaded new filings, so reload their statements and events.
+  // A finished run may have just downloaded new filings, so reload their statements, events and loaded years.
+  const { refresh: refreshCoverage } = coverage
   const { refresh: refreshFinancials } = financials
   const { refresh: refreshProxies } = proxies
   const { refresh: refreshEvents } = events
@@ -73,57 +74,22 @@ function Company() {
   const { refresh: refreshAmendments } = amendments
   useEffect(() => {
     if (state.phase === 'done') {
+      refreshCoverage()
       refreshFinancials()
       refreshProxies()
       refreshEvents()
       refreshInsiders()
       refreshAmendments()
     }
-  }, [state.phase, refreshFinancials, refreshProxies, refreshEvents, refreshInsiders, refreshAmendments])
+  }, [state.phase, refreshCoverage, refreshFinancials, refreshProxies, refreshEvents, refreshInsiders, refreshAmendments])
 
-  // Opening Financials with nothing cached fetches the filings automatically.
+  // Opening a company with nothing loaded fetches the default window of filings (all tabs share them).
   useAutoFetchFilings({
-    enabled: view === 'financials',
-    empty: !financials.loading && !financials.error && financials.filings.length === 0,
+    enabled: !coverage.loading,
+    empty: coverage.yearsLoaded.length === 0,
     busy: state.phase === 'fetching-docs' || state.phase === 'running',
     fetch: () => start({ kind: 'documents-only' }),
-    key: `${tckr}:${range.start}-${range.end}`,
-  })
-
-  // Same for Proxies: nothing cached means the DEF 14As haven't been fetched yet.
-  useAutoFetchFilings({
-    enabled: view === 'proxies',
-    empty: !proxies.loading && !proxies.error && proxies.filings.length === 0,
-    busy: state.phase === 'fetching-docs' || state.phase === 'running',
-    fetch: () => start({ kind: 'documents-only' }),
-    key: `${tckr}:${range.start}-${range.end}`,
-  })
-
-  // Same for Events: nothing cached means the 8-Ks haven't been fetched yet.
-  useAutoFetchFilings({
-    enabled: view === 'events',
-    empty: !events.loading && !events.error && events.events.length === 0,
-    busy: state.phase === 'fetching-docs' || state.phase === 'running',
-    fetch: () => start({ kind: 'documents-only' }),
-    key: `${tckr}:${range.start}-${range.end}`,
-  })
-
-  // And for Insiders: nothing cached means Form 4 and 13D filings haven't been fetched yet.
-  useAutoFetchFilings({
-    enabled: view === 'insiders',
-    empty: !insiders.loading && !insiders.error && insiders.filings.length === 0,
-    busy: state.phase === 'fetching-docs' || state.phase === 'running',
-    fetch: () => start({ kind: 'documents-only' }),
-    key: `${tckr}:${range.start}-${range.end}`,
-  })
-
-  // And for Amendments (many companies have none; this only tries once per ticker/range).
-  useAutoFetchFilings({
-    enabled: view === 'amendments',
-    empty: !amendments.loading && !amendments.error && amendments.filings.length === 0,
-    busy: state.phase === 'fetching-docs' || state.phase === 'running',
-    fetch: () => start({ kind: 'documents-only' }),
-    key: `${tckr}:${range.start}-${range.end}`,
+    key: tckr,
   })
 
   // After any checklist edit: drop this tab's run results (they're stored server-side) and reload,
@@ -147,8 +113,9 @@ function Company() {
   const controls = (
     <CompanyControls
       tckr={tckr}
-      range={range}
-      onRangeChange={setRange}
+      yearsLoaded={coverage.yearsLoaded}
+      noEarlier={coverage.noEarlier}
+      onLoadYear={(year) => start({ kind: 'documents-only', year })}
       view={view}
       onViewChange={setView}
       checklistCount={total > 0 ? `${answered}/${total}` : ''}
@@ -170,7 +137,7 @@ function Company() {
     >
       {view === EDIT_CHECKLIST_VIEW && <ChecklistEditor onChanged={onChecklistChanged} />}
       {view === 'chat' && (
-        <ChatView tckr={tckr} range={range} chat={chat} draft={draft} inputRef={inputRef} model={model} onModelChange={setModel} effort={effort} onEffortChange={setEffort} />
+        <ChatView tckr={tckr} years={coverage.yearsLoaded} chat={chat} draft={draft} inputRef={inputRef} model={model} onModelChange={setModel} effort={effort} onEffortChange={setEffort} />
       )}
       {view === 'checklist' && (
         <div className="h-full p-6">

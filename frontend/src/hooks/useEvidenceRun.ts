@@ -5,18 +5,16 @@ import { ApiError } from '../services/API'
 import { useToast } from './useToast'
 import { evidenceRunReducer, initialRunState } from './evidenceRunReducer'
 import type { EvidenceScope } from '../services/EvidenceService'
-import type { YearRange } from '../constants/yearRange'
 import type { EvidenceCategory } from '../services/types/EvidenceTypes'
 
 export type RunTarget =
-  | { kind: 'documents-only' }
+  | { kind: 'documents-only'; year?: number } // no year = default window / new filings
   | { kind: 'checklist' }
   | { kind: 'category'; categoryId: string }
   | { kind: 'question'; categoryId: string; questionId: string }
 
 interface UseEvidenceRunOptions {
   tckr: string
-  range: YearRange
   onResult: (categories: EvidenceCategory[]) => void
 }
 
@@ -26,7 +24,7 @@ function scopeOf(target: RunTarget): EvidenceScope {
   return {}
 }
 
-export function useEvidenceRun({ tckr, range, onResult }: UseEvidenceRunOptions) {
+export function useEvidenceRun({ tckr, onResult }: UseEvidenceRunOptions) {
   const [state, dispatch] = useReducer(evidenceRunReducer, initialRunState)
   const controllerRef = useRef<AbortController | null>(null)
   const activeRef = useRef(false)
@@ -53,32 +51,35 @@ export function useEvidenceRun({ tckr, range, onResult }: UseEvidenceRunOptions)
         showToast({ kind: 'error', message: detail })
       }
 
-      try {
-        await DocumentService.streamDocuments(
-          tckr,
-          range,
-          (frame) => {
-            if (frame.type === 'start') dispatch({ type: 'docs-start', total: frame.total, counts: frame.counts })
-            else if (frame.type === 'progress')
-              dispatch({ type: 'docs-progress', completed: frame.completed, total: frame.total, form: frame.form })
-            else if (frame.type === 'error') fail(frame.detail)
-          },
-          controller.signal,
-        )
+      const docsStart = (total: number, counts: Record<string, number>) => dispatch({ type: 'docs-start', total, counts })
+      const docsProgress = (completed: number, total: number, form: string) =>
+        dispatch({ type: 'docs-progress', completed, total, form })
 
-        if (failed) return
+      try {
         if (target.kind === 'documents-only') {
-          dispatch({ type: 'done' })
+          await DocumentService.streamDocuments(
+            tckr,
+            target.year,
+            (frame) => {
+              if (frame.type === 'start') docsStart(frame.total, frame.counts)
+              else if (frame.type === 'progress') docsProgress(frame.completed, frame.total, frame.form)
+              else if (frame.type === 'error') fail(frame.detail)
+            },
+            controller.signal,
+          )
+          if (!failed) dispatch({ type: 'done' })
           return
         }
 
+        // The run itself downloads any filing years its questions need first (docs_* frames).
         dispatch({ type: 'begin-run' })
         await EvidenceService.streamEvidenceRun(
           tckr,
-          range,
           scopeOf(target),
           (frame) => {
-            if (frame.type === 'start') dispatch({ type: 'run-start', total: frame.total, cached: frame.cached })
+            if (frame.type === 'docs_start') docsStart(frame.total, frame.counts)
+            else if (frame.type === 'docs_progress') docsProgress(frame.completed, frame.total, frame.form)
+            else if (frame.type === 'start') dispatch({ type: 'run-start', total: frame.total, cached: frame.cached })
             else if (frame.type === 'progress')
               dispatch({
                 type: 'run-progress',
@@ -99,7 +100,7 @@ export function useEvidenceRun({ tckr, range, onResult }: UseEvidenceRunOptions)
         activeRef.current = false
       }
     },
-    [tckr, range, onResult, showToast],
+    [tckr, onResult, showToast],
   )
 
   return { state, start, cancel }

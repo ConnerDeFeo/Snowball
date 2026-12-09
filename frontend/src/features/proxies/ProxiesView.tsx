@@ -45,7 +45,7 @@ function ProxiesView({ filings, loading, error, onRetry, fetching }: ProxiesView
     return (
       <EmptyState
         title="No proxy statements yet"
-        description="Fetch filings for this year range to see them here."
+        description="Fetch filings to see them here."
         action={
           fetching && (
             <span className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Fetching filings…</span>

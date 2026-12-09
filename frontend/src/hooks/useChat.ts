@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as ReviewService from '../services/ReviewService'
 import { ApiError } from '../services/API'
 import { reviewSessionKey } from '../constants/storageKeys'
-import type { YearRange } from '../constants/yearRange'
 import type { ChatEffort, ChatModel } from '../constants/chatModels'
 import type { Mention } from '../services/types/ReviewTypes'
 
@@ -25,12 +24,11 @@ export interface ToolCall {
 
 interface UseChatOptions {
   tckr: string
-  range: YearRange
   model: ChatModel
   effort: ChatEffort
 }
 
-export function useChat({ tckr, range, model, effort }: UseChatOptions) {
+export function useChat({ tckr, model, effort }: UseChatOptions) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [live, setLive] = useState<ChatPart[]>([])
   const liveRef = useRef<ChatPart[]>([]) // latest live parts, readable from the stream callback
@@ -43,12 +41,12 @@ export function useChat({ tckr, range, model, effort }: UseChatOptions) {
   }, [])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the transcript when ticker/range changes
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the transcript when the ticker changes
     setMessages([])
     updateLive([])
     // The blank transcript means a fresh chat: drop the stored session (also runs on page load).
-    sessionStorage.removeItem(reviewSessionKey(tckr, range.start, range.end))
-  }, [tckr, range.start, range.end, updateLive])
+    sessionStorage.removeItem(reviewSessionKey(tckr))
+  }, [tckr, updateLive])
 
   const send = useCallback(
     async (text: string, mentions: Mention[] = []) => {
@@ -56,7 +54,7 @@ export function useChat({ tckr, range, model, effort }: UseChatOptions) {
       updateLive([])
       setBusy(true)
 
-      const key = reviewSessionKey(tckr, range.start, range.end)
+      const key = reviewSessionKey(tckr)
       const sessionId = sessionStorage.getItem(key) ?? undefined
 
       // Commits the in-flight turn as a message and clears it.
@@ -75,8 +73,6 @@ export function useChat({ tckr, range, model, effort }: UseChatOptions) {
 
       try {
         await ReviewService.streamReview(tckr, {
-          start_year: range.start,
-          end_year: range.end,
           user_text: text,
           model,
           effort,
@@ -111,16 +107,16 @@ export function useChat({ tckr, range, model, effort }: UseChatOptions) {
         setBusy(false)
       }
     },
-    [tckr, range.start, range.end, model, effort, updateLive],
+    [tckr, model, effort, updateLive],
   )
 
   const stop = useCallback(() => abortRef.current?.abort(), [])
 
   const reset = useCallback(() => {
-    sessionStorage.removeItem(reviewSessionKey(tckr, range.start, range.end))
+    sessionStorage.removeItem(reviewSessionKey(tckr))
     setMessages([])
     updateLive([])
-  }, [tckr, range.start, range.end, updateLive])
+  }, [tckr, updateLive])
 
   return { messages, live, busy, send, stop, reset }
 }

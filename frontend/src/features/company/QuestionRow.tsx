@@ -25,7 +25,7 @@ function QuestionRow({ question, disabled, onRun }: QuestionRowProps) {
             <span className="ml-2 text-xs text-slate-400">
               {filings === 0 ? 'no evidence yet' : `${filings} filing${filings === 1 ? '' : 's'}`}
               {` · ${question.form} · ${displaySection(question.section as Section)}`}
-              {question.latest_only && ' · latest only'}
+              {question.latest_only ? ' · latest only' : ` · ${question.years_back} yr${question.years_back === 1 ? '' : 's'}`}
             </span>
           </span>
         </button>

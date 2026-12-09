@@ -8,6 +8,7 @@ export interface Question {
   section: Section
   order: number
   latest_only: boolean
+  years_back: number
   version: string
 }
 
@@ -29,6 +30,7 @@ export interface QuestionBody {
   section: string
   order: number
   latest_only: boolean
+  years_back: number
 }
 
 export interface IdResponse {

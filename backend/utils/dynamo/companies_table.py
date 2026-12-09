@@ -4,16 +4,38 @@ TABLE_NAME = "snowball_companies"
 client = dynamo_client()
 table = client.Table(TABLE_NAME)
 
-# Upserts the ticker's row so /companies can list it. Called on every grade
-# write, so this is idempotent last-write-wins rather than conditional.
-def upsert(tckr: str, start_year: int, end_year: int, last_graded_at: str) -> None:
-    table.put_item(
-        Item={
-            "tckr": tckr,
-            "start_year": start_year,
-            "end_year": end_year,
-            "last_graded_at": last_graded_at,
-        }
+# Item: tckr, years_loaded (number set of filing years fetched), no_earlier
+# (nothing exists before the oldest loaded year), last_graded_at.
+# Each writer touches only its own attributes, so they never overwrite each other.
+
+def get(tckr: str) -> dict | None:
+    return table.get_item(Key={"tckr": tckr}).get("Item")
+
+# Sorted filing years already fetched for the ticker.
+def get_years_loaded(tckr: str) -> list[int]:
+    item = get(tckr) or {}
+    return sorted(int(y) for y in item.get("years_loaded", []))
+
+def add_years(tckr: str, years: list[int]) -> None:
+    table.update_item(
+        Key={"tckr": tckr},
+        UpdateExpression="ADD years_loaded :years",
+        ExpressionAttributeValues={":years": set(years)},
+    )
+
+def set_no_earlier(tckr: str) -> None:
+    table.update_item(
+        Key={"tckr": tckr},
+        UpdateExpression="SET no_earlier = :t",
+        ExpressionAttributeValues={":t": True},
+    )
+
+# Stamps the ticker's last checklist run so /companies can sort by it.
+def mark_graded(tckr: str, last_graded_at: str) -> None:
+    table.update_item(
+        Key={"tckr": tckr},
+        UpdateExpression="SET last_graded_at = :t",
+        ExpressionAttributeValues={":t": last_graded_at},
     )
 
 def scan_all() -> list[dict]:
