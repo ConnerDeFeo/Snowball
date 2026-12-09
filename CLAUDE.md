@@ -4,7 +4,7 @@
 Company-analysis system. It fetches public company documents (SEC filings) and
 answers an editable checklist of questions about them. The checklist is
 categories → questions; each question is answered by one agent that reads one 10-K/10-Q section
-and returns raw evidence (findings with verbatim snippets). Claude Sonnet then
+and returns raw evidence (findings with verbatim snippets). Claude Haiku then
 writes one plain-text answer per question from that evidence. There is no grading
 or scoring step. A separate agent answers ad-hoc questions about the filings.
 It all runs as one Python backend.

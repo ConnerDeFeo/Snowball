@@ -10,7 +10,7 @@ from utils.dynamo import evidence_table
 
 logger = logging.getLogger(__name__)
 
-ANSWER_MODEL_ID = "claude-sonnet-5-5"
+ANSWER_MODEL_ID = "claude-haiku-5-5"
 ANSWER_VERSION = "v1"  # bump to invalidate every stored answer
 ANSWER_INSTRUCTIONS = """
   You answer one question about a company using only the findings given, which
