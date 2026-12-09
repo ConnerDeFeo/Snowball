@@ -3,7 +3,7 @@ import * as InsidersService from '../services/InsidersService'
 import { ApiError } from '../services/API'
 import type { InsiderFiling } from '../services/types/InsidersTypes'
 
-// Cached insider filings (Form 4, 13D) (newest first).
+// Cached insider filings with their transactions (newest first).
 export function useInsiders(tckr: string) {
   // Data is stored with the ticker it was fetched for, so another ticker's filings are never shown.
   const [data, setData] = useState<{ key: string; filings: InsiderFiling[] }>({ key: '', filings: [] })

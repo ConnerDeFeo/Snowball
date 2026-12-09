@@ -1,12 +1,3 @@
-// Form filter for the filings list. 'all' shows every form.
-export const INSIDER_FORM_OPTIONS = [
-  { value: 'all', label: 'All' },
-  { value: '4', label: 'Form 4' },
-  { value: '13D', label: '13D' },
-] as const
-
-export type InsiderFormFilter = (typeof INSIDER_FORM_OPTIONS)[number]['value']
-
 // Filter for the transactions table: every row, or only open-market buys and sells.
 export const TRADE_FILTER_OPTIONS = [
   { value: 'all', label: 'All' },

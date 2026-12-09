@@ -12,16 +12,11 @@ export interface InsiderTransaction {
   remaining: number | null
 }
 
-// One insider filing. id is "{filing_date}_{accession}"; form is "4" | "13D".
-// transactions is empty for 13D.
+// One insider filing. id is "{filing_date}_{accession}"; transactions is empty for 13D.
 export interface InsiderFiling {
   id: string
   form: string
   filing_date: string
   filer: string
   transactions: InsiderTransaction[]
-}
-
-export interface InsiderBody {
-  markdown: string
 }

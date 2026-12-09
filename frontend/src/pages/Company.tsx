@@ -189,7 +189,6 @@ function Company() {
             <RunBanner state={state} />
           </div>
           <InsidersView
-            tckr={tckr}
             filings={insiders.filings}
             loading={insiders.loading}
             error={insiders.error}
