@@ -1,5 +1,4 @@
 import type { useFinancialsSelection } from '../../hooks/useFinancialsSelection'
-import Card from '../../shared/Card'
 import EmptyState from '../../shared/EmptyState'
 import Select from '../../shared/Select'
 import Spinner from '../../shared/Spinner'
@@ -71,7 +70,7 @@ function FinancialsView({ filings, loading, error, onRetry, fetching, selection 
       <div className="mb-4 flex justify-center">
         <Tabs options={FINANCIALS_MODES} value={mode} onChange={setMode} />
       </div>
-      <Card>
+      <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs options={STATEMENTS} value={statementKey} onChange={setStatementKey} />
           {mode === 'single' && (
@@ -91,7 +90,7 @@ function FinancialsView({ filings, loading, error, onRetry, fetching, selection 
             <p className="text-sm text-slate-500">No {STATEMENTS.find((s) => s.value === statementKey)?.label.toLowerCase()} data.</p>
           )}
         </div>
-      </Card>
+      </div>
     </>
   )
 }

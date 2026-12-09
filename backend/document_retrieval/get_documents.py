@@ -6,10 +6,9 @@ from typing import Awaitable, Callable, Optional
 from edgar.sgml.sgml_parser import SECHTMLResponseError
 from document_retrieval.FetchDocuments import FetchDocuments
 from enums.FormType import FormType
-from document_retrieval.ProxyData import build_proxy_data
 from document_retrieval.financial_statements import build_statements
-from document_retrieval.store_8k import store_8k
-from document_retrieval.store_amendment import store_amendment
+from document_retrieval.store_8k import _event_markdown, _iso, store_8k
+from document_retrieval.store_amendment import _period, store_amendment
 from document_retrieval.store_insider import store_insider
 from utils.s3 import store
 from utils.dynamo import documents_table
@@ -90,8 +89,14 @@ def _store_proxy(tckr: str, filing):
     # One folder per filing, so several proxies in the same year don't overwrite each other.
     base = f"filings/{tckr}/{FormType.PROXY.value}/{filing.filing_date}_{filing.accession_no}"
     store(f"{base}/proxy.txt", (filing.text() or "").encode("utf-8"))
-    data = build_proxy_data(filing.obj())
-    store(f"{base}/data.json", json.dumps(data).encode("utf-8"))
+    meta = {
+        "id": f"{filing.filing_date}_{filing.accession_no}",
+        "form": filing.form,
+        "filing_date": _iso(filing.filing_date),
+        "period_of_report": _period(filing),
+    }
+    store(f"{base}/doc.md", (filing.markdown() or _event_markdown(filing)).encode("utf-8"))
+    store(f"{base}/meta.json", json.dumps(meta).encode("utf-8"))
 
 
 def _process_10k(tckr: str, filing):
@@ -158,7 +163,7 @@ async def get_documents(
     when XBRL is unavailable):
       filings/<tckr>/10-K/<year>/<section>.txt (+ sections.json, statements.json)
       filings/<tckr>/10-Q/<year>/Q<n>/<section>.txt (+ sections.json, statements.json)
-      filings/<tckr>/DEF 14A/<filing_date>_<accession>/proxy.txt (+ data.json)
+      filings/<tckr>/DEF 14A/<filing_date>_<accession>/proxy.txt (+ doc.md, meta.json)
       filings/<tckr>/8-K/<filing_date>_<accession>/event.md (+ meta.json)
       filings/<tckr>/insiders/<filing_date>_<accession>/doc.md (+ meta.json)  (Form 4, 13D)
       filings/<tckr>/amendments/<filing_date>_<accession>/doc.md (+ meta.json)  (10-K/A, 10-Q/A)

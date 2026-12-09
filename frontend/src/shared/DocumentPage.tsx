@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import Button from './Button'
-import Card from './Card'
 import Markdown from './Markdown'
 
 interface DocumentPageProps {
@@ -28,12 +27,12 @@ function DocumentPage({ title, onBack, markdown, loading, error, emptyText, scro
         <Button variant="ghost" size="sm" onClick={onBack}>← Back</Button>
         <h2 className="text-lg font-semibold text-secondary-deep">{title}</h2>
       </div>
-      <div ref={bodyRef} onScroll={(e) => { scrollTop.current = e.currentTarget.scrollTop }} className="min-h-0 flex-1 overflow-y-auto">
-        <Card className="min-w-0">
+      <div ref={bodyRef} onScroll={(e) => { scrollTop.current = e.currentTarget.scrollTop }} className="min-h-0 flex-1 -mr-6 overflow-y-auto pr-6">
+        <div className="min-w-0">
           {loading && <div className="h-64 animate-pulse rounded-xl bg-secondary-ice" />}
           {error && <p className="text-sm text-red-600">{error}</p>}
           {!loading && !error && (markdown ? <Markdown>{markdown}</Markdown> : <p className="text-sm text-slate-500">{emptyText}</p>)}
-        </Card>
+        </div>
       </div>
     </div>
   )

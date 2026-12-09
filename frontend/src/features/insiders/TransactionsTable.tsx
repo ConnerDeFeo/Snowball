@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Card from '../../shared/Card'
 import Tabs from '../../shared/Tabs'
 import { TRADE_CODES, TRADE_FILTER_OPTIONS, codeLabel, type TradeFilter } from '../../constants/insiders'
 import type { InsiderFiling } from '../../services/types/InsidersTypes'
@@ -21,13 +20,13 @@ function TransactionsTable({ filings }: TransactionsTableProps) {
     .filter((t) => filter === 'all' || TRADE_CODES.includes(t.code))
 
   return (
-    <Card className="p-0!">
-      <div className="flex items-center justify-between px-6 pb-3 pt-6">
+    <div>
+      <div className="flex items-center justify-between pb-3">
         <h2 className="text-sm font-semibold text-slate-800">Insider transactions</h2>
         <Tabs options={TRADE_FILTER_OPTIONS} value={filter} onChange={setFilter} />
       </div>
       {rows.length === 0 ? (
-        <p className="px-6 pb-6 text-sm text-slate-500">No transactions.</p>
+        <p className="text-sm text-slate-500">No transactions.</p>
       ) : (
         <table className="w-full border-collapse text-sm">
           <thead className="sticky -top-6 bg-white">
@@ -53,7 +52,7 @@ function TransactionsTable({ filings }: TransactionsTableProps) {
           </tbody>
         </table>
       )}
-    </Card>
+    </div>
   )
 }
 

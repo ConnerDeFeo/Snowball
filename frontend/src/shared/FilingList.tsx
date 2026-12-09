@@ -1,12 +1,18 @@
-import Tile from '../../shared/Tile'
-import type { AmendmentFiling } from '../../services/types/AmendmentsTypes'
+import Tile from './Tile'
 
-interface AmendmentListProps {
-  filings: AmendmentFiling[]
+interface Filing {
+  id: string
+  form: string
+  filing_date: string
+  period_of_report: string | null
+}
+
+interface FilingListProps {
+  filings: Filing[]
   onSelect: (id: string) => void
 }
 
-function AmendmentList({ filings, onSelect }: AmendmentListProps) {
+function FilingList({ filings, onSelect }: FilingListProps) {
   return (
     <div className="grid h-full grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-3 overflow-y-auto">
       {filings.map((f) => (
@@ -22,4 +28,4 @@ function AmendmentList({ filings, onSelect }: AmendmentListProps) {
   )
 }
 
-export default AmendmentList
+export default FilingList

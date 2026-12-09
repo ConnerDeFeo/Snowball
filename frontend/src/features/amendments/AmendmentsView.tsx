@@ -1,6 +1,6 @@
 import EmptyState from '../../shared/EmptyState'
 import Spinner from '../../shared/Spinner'
-import AmendmentList from './AmendmentList'
+import FilingList from '../../shared/FilingList'
 import AmendmentDocument from './AmendmentDocument'
 import type { DocSelection } from '../../hooks/useDocSelection'
 import type { AmendmentFiling } from '../../services/types/AmendmentsTypes'
@@ -44,7 +44,7 @@ function AmendmentsView({ tckr, selection, filings, loading, error, onRetry, fet
 
   const selected = filings.find((f) => f.id === selection.selectedId)
   if (selected) return <AmendmentDocument tckr={tckr} filing={selected} selection={selection} />
-  return <AmendmentList filings={filings} onSelect={selection.open} />
+  return <FilingList filings={filings} onSelect={selection.open} />
 }
 
 export default AmendmentsView

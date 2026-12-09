@@ -47,6 +47,7 @@ function Company() {
   const financialsSelection = useFinancialsSelection()
   const eventsSelection = useDocSelection()
   const amendmentsSelection = useDocSelection()
+  const proxiesSelection = useDocSelection()
   const coverage = useCoverage(tckr)
   const { serverEvidence, error, loading, refresh } = useEvidence(tckr)
   const financials = useFinancials(tckr)
@@ -173,17 +174,21 @@ function Company() {
         </div>
       )}
       {view === 'proxies' && (
-        <div className="h-full overflow-y-auto p-6">
+        <div className="flex h-full flex-col p-6">
           <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
-          <ProxiesView
-            filings={proxies.filings}
-            loading={proxies.loading}
-            error={proxies.error}
-            onRetry={proxies.refresh}
-            fetching={active}
-          />
+          <div className="min-h-0 flex-1">
+            <ProxiesView
+              tckr={tckr}
+              selection={proxiesSelection}
+              filings={proxies.filings}
+              loading={proxies.loading}
+              error={proxies.error}
+              onRetry={proxies.refresh}
+              fetching={active}
+            />
+          </div>
         </div>
       )}
       {view === 'insiders' && (
