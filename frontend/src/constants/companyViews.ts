@@ -1,10 +1,10 @@
 export const COMPANY_VIEWS = [
   { value: 'chat', label: 'Chat' },
-  { value: 'checklist', label: 'Checklist' },
   { value: 'financials', label: 'Financials' },
-  { value: 'proxies', label: 'Proxies' },
+  { value: 'checklist', label: 'Checklist' },
   { value: 'events', label: 'Events' },
   { value: 'insiders', label: 'Insiders' },
+  { value: 'proxies', label: 'Proxies' },
   { value: 'amendments', label: 'Amendments' },
 ] as const
 
