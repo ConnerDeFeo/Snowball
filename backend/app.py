@@ -9,6 +9,7 @@ from routes.document_retrieval import router as document_retrieval_router
 from routes.events import router as events_router
 from routes.evidence import router as evidence_router
 from routes.financials import router as financials_router
+from routes.formulas import router as formulas_router
 from routes.health import router as health_router
 from routes.insiders import router as insiders_router
 from routes.proxies import router as proxies_router
@@ -31,6 +32,7 @@ def create_app():
     app.include_router(events_router)
     app.include_router(evidence_router)
     app.include_router(financials_router)
+    app.include_router(formulas_router)
     app.include_router(health_router)
     app.include_router(insiders_router)
     app.include_router(proxies_router)

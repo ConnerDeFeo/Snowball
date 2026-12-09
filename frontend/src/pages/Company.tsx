@@ -164,6 +164,7 @@ function Company() {
             <RunBanner state={state} />
           </div>
           <FinancialsView
+            tckr={tckr}
             filings={financials.filings}
             loading={financials.loading}
             error={financials.error}

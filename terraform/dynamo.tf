@@ -43,6 +43,23 @@ resource "aws_dynamodb_table" "snowball_evidence" {
   }
 }
 
+resource "aws_dynamodb_table" "snowball_formulas" {
+  name         = "snowball_formulas"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "tckr"
+  range_key    = "formula_id"
+
+  attribute {
+    name = "tckr"
+    type = "S"
+  }
+
+  attribute {
+    name = "formula_id"
+    type = "S"
+  }
+}
+
 resource "aws_dynamodb_table" "snowball_companies" {
   name         = "snowball_companies"
   billing_mode = "PAY_PER_REQUEST"

@@ -4,12 +4,14 @@ import Select from '../../shared/Select'
 import Spinner from '../../shared/Spinner'
 import Tabs from '../../shared/Tabs'
 import StatementTable from './StatementTable'
+import CustomMetrics from './subfeatures/formulas/CustomMetrics'
 import { mergeAnnual } from './mergeAnnual'
 import { mergeQuarterly } from './mergeQuarterly'
 import { FINANCIALS_MODES, STATEMENTS } from '../../constants/statements'
 import type { FilingStatements } from '../../services/types/FinancialsTypes'
 
 interface FinancialsViewProps {
+  tckr: string
   filings: FilingStatements[]
   loading: boolean
   error: string | null
@@ -26,7 +28,7 @@ function filingLabel(f: FilingStatements): string {
   return f.quarter ? `${f.form} ${f.year} ${f.quarter}` : `${f.form} ${f.year}`
 }
 
-function FinancialsView({ filings, loading, error, onRetry, fetching, selection }: FinancialsViewProps) {
+function FinancialsView({ tckr, filings, loading, error, onRetry, fetching, selection }: FinancialsViewProps) {
   const { selectedId, setSelectedId, statementKey, setStatementKey, mode, setMode } = selection
 
   if (loading && filings.length === 0) {
@@ -90,6 +92,7 @@ function FinancialsView({ filings, loading, error, onRetry, fetching, selection 
             <p className="text-sm text-slate-500">No {STATEMENTS.find((s) => s.value === statementKey)?.label.toLowerCase()} data.</p>
           )}
         </div>
+        {mode !== 'single' && <CustomMetrics tckr={tckr} filings={filings} mode={mode} />}
       </div>
     </>
   )
