@@ -1,16 +1,21 @@
-import Card from '../../shared/Card'
-import Markdown from '../../shared/Markdown'
+import DocumentPage from '../../shared/DocumentPage'
 import { useEvent } from '../../hooks/useEvent'
+import type { DocSelection } from '../../hooks/useDocSelection'
+import type { EventMeta } from '../../services/types/EventsTypes'
 
-function EventDocument({ tckr, id }: { tckr: string; id: string }) {
-  const { markdown, error, loading } = useEvent(tckr, id)
+function EventDocument({ tckr, event, selection }: { tckr: string; event: EventMeta; selection: DocSelection }) {
+  const { markdown, error, loading } = useEvent(tckr, event.id)
 
   return (
-    <Card className="min-w-0">
-      {loading && <div className="h-64 animate-pulse rounded-xl bg-secondary-ice" />}
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {!loading && !error && (markdown ? <Markdown>{markdown}</Markdown> : <p className="text-sm text-slate-500">This event has no text.</p>)}
-    </Card>
+    <DocumentPage
+      title={`8-K · ${event.filing_date}`}
+      onBack={selection.back}
+      markdown={markdown}
+      loading={loading}
+      error={error}
+      emptyText="This event has no text."
+      scrollTop={selection.scrollTop}
+    />
   )
 }
 

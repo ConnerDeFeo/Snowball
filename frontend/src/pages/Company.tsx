@@ -26,6 +26,7 @@ import { useEvidenceRun } from '../hooks/useEvidenceRun';
 import { useEvidence } from '../hooks/useEvidence';
 import { useFinancials } from '../hooks/useFinancials';
 import { useFinancialsSelection } from '../hooks/useFinancialsSelection';
+import { useDocSelection } from '../hooks/useDocSelection';
 import { useProxies } from '../hooks/useProxies';
 import { useEvents } from '../hooks/useEvents';
 import { useInsiders } from '../hooks/useInsiders';
@@ -44,6 +45,8 @@ function Company() {
   const chat = useChat({ tckr, model, effort })
   const draft = useChatDraft()
   const financialsSelection = useFinancialsSelection()
+  const eventsSelection = useDocSelection()
+  const amendmentsSelection = useDocSelection()
   const coverage = useCoverage(tckr)
   const { serverEvidence, error, loading, refresh } = useEvidence(tckr)
   const financials = useFinancials(tckr)
@@ -198,33 +201,39 @@ function Company() {
         </div>
       )}
       {view === 'events' && (
-        <div className="h-full overflow-y-auto p-6">
+        <div className="flex h-full flex-col p-6">
           <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
-          <EventsView
-            tckr={tckr}
-            events={events.events}
-            loading={events.loading}
-            error={events.error}
-            onRetry={events.refresh}
-            fetching={active}
-          />
+          <div className="min-h-0 flex-1">
+            <EventsView
+              tckr={tckr}
+              selection={eventsSelection}
+              events={events.events}
+              loading={events.loading}
+              error={events.error}
+              onRetry={events.refresh}
+              fetching={active}
+            />
+          </div>
         </div>
       )}
       {view === 'amendments' && (
-        <div className="h-full overflow-y-auto p-6">
+        <div className="flex h-full flex-col p-6">
           <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
-          <AmendmentsView
-            tckr={tckr}
-            filings={amendments.filings}
-            loading={amendments.loading}
-            error={amendments.error}
-            onRetry={amendments.refresh}
-            fetching={active}
-          />
+          <div className="min-h-0 flex-1">
+            <AmendmentsView
+              tckr={tckr}
+              selection={amendmentsSelection}
+              filings={amendments.filings}
+              loading={amendments.loading}
+              error={amendments.error}
+              onRetry={amendments.refresh}
+              fetching={active}
+            />
+          </div>
         </div>
       )}
     </AppShell>

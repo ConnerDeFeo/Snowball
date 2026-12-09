@@ -1,12 +1,13 @@
-import { useState } from 'react'
 import EmptyState from '../../shared/EmptyState'
 import Spinner from '../../shared/Spinner'
 import AmendmentList from './AmendmentList'
 import AmendmentDocument from './AmendmentDocument'
+import type { DocSelection } from '../../hooks/useDocSelection'
 import type { AmendmentFiling } from '../../services/types/AmendmentsTypes'
 
 interface AmendmentsViewProps {
   tckr: string
+  selection: DocSelection
   filings: AmendmentFiling[]
   loading: boolean
   error: string | null
@@ -14,9 +15,7 @@ interface AmendmentsViewProps {
   fetching: boolean
 }
 
-function AmendmentsView({ tckr, filings, loading, error, onRetry, fetching }: AmendmentsViewProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-
+function AmendmentsView({ tckr, selection, filings, loading, error, onRetry, fetching }: AmendmentsViewProps) {
   if (loading && filings.length === 0) {
     return <div className="h-64 animate-pulse rounded-2xl bg-secondary-ice" />
   }
@@ -43,14 +42,9 @@ function AmendmentsView({ tckr, filings, loading, error, onRetry, fetching }: Am
     )
   }
 
-  const selected = filings.find((f) => f.id === selectedId) ?? filings[0]
-
-  return (
-    <div className="grid gap-4 md:grid-cols-[12rem_minmax(0,1fr)]">
-      <AmendmentList filings={filings} selectedId={selected.id} onSelect={setSelectedId} />
-      <AmendmentDocument tckr={tckr} id={selected.id} />
-    </div>
-  )
+  const selected = filings.find((f) => f.id === selection.selectedId)
+  if (selected) return <AmendmentDocument tckr={tckr} filing={selected} selection={selection} />
+  return <AmendmentList filings={filings} onSelect={selection.open} />
 }
 
 export default AmendmentsView

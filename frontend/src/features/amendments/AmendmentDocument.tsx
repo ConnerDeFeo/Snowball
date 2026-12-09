@@ -1,16 +1,21 @@
-import Card from '../../shared/Card'
-import Markdown from '../../shared/Markdown'
+import DocumentPage from '../../shared/DocumentPage'
 import { useAmendment } from '../../hooks/useAmendment'
+import type { DocSelection } from '../../hooks/useDocSelection'
+import type { AmendmentFiling } from '../../services/types/AmendmentsTypes'
 
-function AmendmentDocument({ tckr, id }: { tckr: string; id: string }) {
-  const { markdown, error, loading } = useAmendment(tckr, id)
+function AmendmentDocument({ tckr, filing, selection }: { tckr: string; filing: AmendmentFiling; selection: DocSelection }) {
+  const { markdown, error, loading } = useAmendment(tckr, filing.id)
 
   return (
-    <Card className="min-w-0">
-      {loading && <div className="h-64 animate-pulse rounded-xl bg-secondary-ice" />}
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {!loading && !error && (markdown ? <Markdown>{markdown}</Markdown> : <p className="text-sm text-slate-500">This amendment has no text.</p>)}
-    </Card>
+    <DocumentPage
+      title={`${filing.form} · ${filing.filing_date}`}
+      onBack={selection.back}
+      markdown={markdown}
+      loading={loading}
+      error={error}
+      emptyText="This amendment has no text."
+      scrollTop={selection.scrollTop}
+    />
   )
 }
 

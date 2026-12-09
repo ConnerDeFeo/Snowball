@@ -1,12 +1,13 @@
-import { useState } from 'react'
 import EmptyState from '../../shared/EmptyState'
 import Spinner from '../../shared/Spinner'
 import EventList from './EventList'
 import EventDocument from './EventDocument'
+import type { DocSelection } from '../../hooks/useDocSelection'
 import type { EventMeta } from '../../services/types/EventsTypes'
 
 interface EventsViewProps {
   tckr: string
+  selection: DocSelection
   events: EventMeta[]
   loading: boolean
   error: string | null
@@ -14,9 +15,7 @@ interface EventsViewProps {
   fetching: boolean
 }
 
-function EventsView({ tckr, events, loading, error, onRetry, fetching }: EventsViewProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-
+function EventsView({ tckr, selection, events, loading, error, onRetry, fetching }: EventsViewProps) {
   if (loading && events.length === 0) {
     return <div className="h-64 animate-pulse rounded-2xl bg-secondary-ice" />
   }
@@ -43,14 +42,9 @@ function EventsView({ tckr, events, loading, error, onRetry, fetching }: EventsV
     )
   }
 
-  const selected = events.find((e) => e.id === selectedId) ?? events[0]
-
-  return (
-    <div className="grid gap-4 md:grid-cols-[12rem_minmax(0,1fr)]">
-      <EventList events={events} selectedId={selected.id} onSelect={setSelectedId} />
-      <EventDocument tckr={tckr} id={selected.id} />
-    </div>
-  )
+  const selected = events.find((e) => e.id === selection.selectedId)
+  if (selected) return <EventDocument tckr={tckr} event={selected} selection={selection} />
+  return <EventList events={events} onSelect={selection.open} />
 }
 
 export default EventsView
