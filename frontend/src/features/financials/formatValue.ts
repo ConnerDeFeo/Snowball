@@ -1,7 +1,7 @@
-import { MILLION, MONEY_UNITS } from '../../constants/statements'
+import { MILLION, MONEY_UNITS, PERCENT_UNIT } from '../../constants/statements'
 
-function format(n: number, maxDecimals: number): string {
-  const text = Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: maxDecimals, minimumFractionDigits: 0 })
+function format(n: number, maxDecimals: number, suffix = ''): string {
+  const text = Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: maxDecimals, minimumFractionDigits: 0 }) + suffix
   return n < 0 ? `(${text})` : text
 }
 
@@ -11,5 +11,5 @@ export function formatValue(value: number | string | null, unit: string | null):
   if (value === null) return ''
   if (typeof value === 'string') return value
   if (MONEY_UNITS.includes((unit ?? '').toLowerCase())) return format(value / MILLION, 1)
-  return format(value, 2)
+  return format(value, 2, unit === PERCENT_UNIT ? '%' : '')
 }
