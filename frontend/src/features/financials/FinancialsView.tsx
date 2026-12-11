@@ -1,4 +1,5 @@
 import type { useFinancialsSelection } from '../../hooks/useFinancialsSelection'
+import type { useFormulas } from '../../hooks/useFormulas'
 import EmptyState from '../../shared/EmptyState'
 import Select from '../../shared/Select'
 import Spinner from '../../shared/Spinner'
@@ -11,7 +12,7 @@ import { FINANCIALS_MODES, STATEMENTS } from '../../constants/statements'
 import type { FilingStatements } from '../../services/types/FinancialsTypes'
 
 interface FinancialsViewProps {
-  tckr: string
+  formulas: ReturnType<typeof useFormulas>
   filings: FilingStatements[]
   loading: boolean
   error: string | null
@@ -28,7 +29,7 @@ function filingLabel(f: FilingStatements): string {
   return f.quarter ? `${f.form} ${f.year} ${f.quarter}` : `${f.form} ${f.year}`
 }
 
-function FinancialsView({ tckr, filings, loading, error, onRetry, fetching, selection }: FinancialsViewProps) {
+function FinancialsView({ formulas, filings, loading, error, onRetry, fetching, selection }: FinancialsViewProps) {
   const { selectedId, setSelectedId, statementKey, setStatementKey, mode, setMode } = selection
 
   if (loading && filings.length === 0) {
@@ -92,7 +93,7 @@ function FinancialsView({ tckr, filings, loading, error, onRetry, fetching, sele
             <p className="text-sm text-slate-500">No {STATEMENTS.find((s) => s.value === statementKey)?.label.toLowerCase()} data.</p>
           )}
         </div>
-        {mode !== 'single' && <CustomMetrics tckr={tckr} filings={filings} mode={mode} />}
+        {mode !== 'single' && <CustomMetrics formulas={formulas} filings={filings} mode={mode} />}
       </div>
     </>
   )

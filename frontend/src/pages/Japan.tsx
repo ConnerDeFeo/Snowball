@@ -9,6 +9,7 @@ import { JAPAN_REVIEW_PATH } from '../constants/chat'
 import { JAPAN_FINANCIALS_PATH } from '../constants/statements'
 import { useCompanyView } from '../hooks/useCompanyView'
 import { useSlashToChat } from '../hooks/useSlashToChat'
+import { useScrollMemory } from '../hooks/useScrollMemory'
 import { useChat } from '../hooks/useChat'
 import { useChatModel } from '../hooks/useChatModel'
 import { useChatDraft } from '../hooks/useChatDraft'
@@ -21,6 +22,7 @@ function Japan() {
   const { code = '' } = useParams<{ code: string }>()
   const { view, setView } = useCompanyView(JAPAN_VIEWS)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const scrollMemory = useScrollMemory()
   const { model, setModel, effort, setEffort } = useChatModel()
   const chat = useChat({ tckr: code, model, effort, reviewPath: JAPAN_REVIEW_PATH })
   const draft = useChatDraft()
@@ -49,7 +51,7 @@ function Japan() {
         <ChatView tckr={code} chat={chat} draft={draft} inputRef={inputRef} model={model} onModelChange={setModel} effort={effort} onEffortChange={setEffort} />
       )}
       {view === 'financials' && (
-        <div className="h-full overflow-y-auto p-6">
+        <div {...scrollMemory} className="h-full overflow-y-auto p-6">
           <JapanFinancialsView
             filings={financials.filings}
             loading={financials.loading}

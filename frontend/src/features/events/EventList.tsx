@@ -1,4 +1,5 @@
 import Tile from '../../shared/Tile'
+import { useScrollMemory } from '../../hooks/useScrollMemory'
 import { itemLabel } from '../../constants/eightKItems'
 import type { EventMeta } from '../../services/types/EventsTypes'
 
@@ -8,8 +9,10 @@ interface EventListProps {
 }
 
 function EventList({ events, onSelect }: EventListProps) {
+  const scrollMemory = useScrollMemory()
+
   return (
-    <div className="grid h-full grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-3 overflow-y-auto">
+    <div {...scrollMemory} className="grid h-full grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-3 overflow-y-auto">
       {events.map((e) => (
         <Tile key={e.id} onClick={() => onSelect(e.id)}>
           <p className="text-sm font-semibold text-slate-800">{e.filing_date}</p>

@@ -1,5 +1,6 @@
 import Button from '../../shared/Button'
 import QuestionRow from './QuestionRow'
+import { useScrollMemory } from '../../hooks/useScrollMemory'
 import type { EvidenceCategory } from '../../services/types/EvidenceTypes'
 
 interface CategoryDetailProps {
@@ -10,8 +11,10 @@ interface CategoryDetailProps {
 }
 
 function CategoryDetail({ category, disabled, onRunCategory, onRunQuestion }: CategoryDetailProps) {
+  const scrollMemory = useScrollMemory(category.id)
+
   return (
-    <section className="min-w-0 flex-1 overflow-y-auto pr-1">
+    <div {...scrollMemory} className="min-w-0 flex-1 overflow-y-auto pr-1">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="text-lg font-bold text-slate-800">{category.name}</h3>
         <Button variant="subtle" size="sm" onClick={onRunCategory} disabled={disabled}>
@@ -28,7 +31,7 @@ function CategoryDetail({ category, disabled, onRunCategory, onRunQuestion }: Ca
           ))}
         </ul>
       )}
-    </section>
+    </div>
   )
 }
 

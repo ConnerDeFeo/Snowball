@@ -19,12 +19,14 @@ import { useCompanyView } from '../hooks/useCompanyView';
 import { useSelectedCategory } from '../hooks/useSelectedCategory';
 import { useAutoFetchFilings } from '../hooks/useAutoFetchFilings';
 import { useSlashToChat } from '../hooks/useSlashToChat';
+import { useScrollMemory } from '../hooks/useScrollMemory';
 import { useChat } from '../hooks/useChat';
 import { useChatModel } from '../hooks/useChatModel';
 import { useChatDraft } from '../hooks/useChatDraft';
 import { useEvidenceRun } from '../hooks/useEvidenceRun';
 import { useEvidence } from '../hooks/useEvidence';
 import { useFinancials } from '../hooks/useFinancials';
+import { useFormulas } from '../hooks/useFormulas';
 import { useFinancialsSelection } from '../hooks/useFinancialsSelection';
 import { useDocSelection } from '../hooks/useDocSelection';
 import { useProxies } from '../hooks/useProxies';
@@ -40,6 +42,7 @@ function Company() {
   const { categoryId, select: selectCategory } = useSelectedCategory()
   const [sessionEvidence, setSessionEvidence] = useState<EvidenceCategory[]>([])
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const scrollMemory = useScrollMemory()
 
   const { model, setModel, effort, setEffort } = useChatModel()
   const chat = useChat({ tckr, model, effort })
@@ -51,6 +54,7 @@ function Company() {
   const coverage = useCoverage(tckr)
   const { serverEvidence, error, loading, refresh } = useEvidence(tckr)
   const financials = useFinancials(tckr)
+  const formulas = useFormulas(tckr)
   const proxies = useProxies(tckr)
   const events = useEvents(tckr)
   const insiders = useInsiders(tckr)
@@ -159,12 +163,12 @@ function Company() {
         </div>
       )}
       {view === 'financials' && (
-        <div className="h-full overflow-y-auto p-6">
+        <div {...scrollMemory} className="h-full overflow-y-auto p-6">
           <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>
           <FinancialsView
-            tckr={tckr}
+            formulas={formulas}
             filings={financials.filings}
             loading={financials.loading}
             error={financials.error}
@@ -193,7 +197,7 @@ function Company() {
         </div>
       )}
       {view === 'insiders' && (
-        <div className="h-full overflow-y-auto p-6">
+        <div {...scrollMemory} className="h-full overflow-y-auto p-6">
           <div className="mb-4 empty:hidden">
             <RunBanner state={state} />
           </div>

@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import ChatMessage from './ChatMessage'
 import { useScrollToBottom } from '../../../../hooks/useScrollToBottom'
+import { useScrollMemory } from '../../../../hooks/useScrollMemory'
 import Spinner from '../../../../shared/Spinner'
 import { CHAT_SUGGESTIONS } from '../../../../constants/chatSuggestions'
 import { FETCH_FILINGS_TOOL } from '../../../../constants/chatTools'
@@ -17,10 +18,14 @@ interface ChatTranscriptProps {
 function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscriptProps) {
   const { scrollRef, scrollToBottom } = useScrollToBottom()
 
-  // Sending a message jumps to the bottom once; streaming never scrolls.
+  const scrollMemory = useScrollMemory('', scrollRef)
+
+  // Sending a message jumps to the bottom once; streaming and returning to the tab never scroll.
+  const seenCount = useRef(messages.length)
   const lastRole = messages[messages.length - 1]?.role
   useEffect(() => {
-    if (lastRole === 'user') scrollToBottom()
+    if (lastRole === 'user' && messages.length > seenCount.current) scrollToBottom()
+    seenCount.current = messages.length
   }, [messages.length, lastRole, scrollToBottom])
 
   if (messages.length === 0 && !busy) {
@@ -54,7 +59,7 @@ function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscrip
       : null
 
   return (
-    <div ref={scrollRef} className="flex-1 overflow-y-auto">
+    <div {...scrollMemory} className="flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4">
         {messages.map((m, i) => (
           <ChatMessage key={i} {...m} />

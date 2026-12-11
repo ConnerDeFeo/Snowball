@@ -1,4 +1,5 @@
 import Tile from './Tile'
+import { useScrollMemory } from '../hooks/useScrollMemory'
 
 interface Filing {
   id: string
@@ -13,8 +14,10 @@ interface FilingListProps {
 }
 
 function FilingList({ filings, onSelect }: FilingListProps) {
+  const scrollMemory = useScrollMemory()
+
   return (
-    <div className="grid h-full grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-3 overflow-y-auto">
+    <div {...scrollMemory} className="grid h-full grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-3 overflow-y-auto">
       {filings.map((f) => (
         <Tile key={f.id} onClick={() => onSelect(f.id)}>
           <p className="text-sm font-semibold text-slate-800">{f.filing_date}</p>
