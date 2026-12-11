@@ -4,7 +4,6 @@ import json
 from typing import Awaitable, Callable, Optional
 
 from langchain.agents import create_agent
-from langchain_core.messages import AIMessageChunk
 from langchain_core.tools import tool
 from constants.years import DEFAULT_YEARS_BACK, MIN_YEAR, current_year
 from document_retrieval.ensure_years import ensure_years
@@ -14,18 +13,11 @@ from filings.grep_filing import grep_filing
 from filings.manifest import filings_manifest
 from filings.proxy import grep_proxy, read_proxy as fetch_proxy
 from filings.read_section import read_section as fetch_section
-from tools.tool_log import format_log, record_call, record_result
+from tools.stream_agent import stream_agent
 from utils.chat_model import DEFAULT_EFFORT, DEFAULT_MODEL, chat_model
 
 # A single fetch_filings call may load at most this many years (matches the default window).
 MAX_FETCH_YEARS = DEFAULT_YEARS_BACK
-
-def _text_of(content) -> str:
-    # Content is a str or a list of blocks; keep only the {"type": "text", "text": ...} ones (drops thinking).
-    if isinstance(content, str):
-        return content
-    return "".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
-
 
 async def run_agent(
     tckr:str, years_loaded:list[int],
@@ -155,43 +147,4 @@ async def run_agent(
         ),
     )
 
-    if on_progress:
-        await on_progress({"type": "start"})
-
-    messages = (history or []) + [{"role": "user", "content": user_text}]
-
-    # Stream node-by-node updates so we can report each tool call as it happens,
-    # and collect the text of every assistant message (including text written before a tool call).
-    segments: list[str] = []
-    log: list[dict] = []
-    async for mode, data in agent.astream({"messages": messages}, stream_mode=["updates", "messages"]):
-        if mode == "messages":
-            # Token-level chunks from the model; forward text to the client as it arrives.
-            chunk = data[0]
-            if not isinstance(chunk, AIMessageChunk):  # skip tool results
-                continue
-            text = _text_of(chunk.content)
-            if on_progress and text and not chunk.tool_call_chunks:
-                await on_progress({"type": "token", "text": text})
-            continue
-        for update in data.values():
-            for msg in update.get("messages", []):
-                tool_calls = getattr(msg, "tool_calls", None) or []
-                for call in tool_calls:
-                    record_call(log, call)
-                    if on_progress:
-                        await on_progress({"type": "progress", "tool": call["name"], "args": call.get("args", {})})
-                if getattr(msg, "type", None) == "tool":
-                    record_result(log, msg)
-                if getattr(msg, "type", None) == "ai":
-                    text = _text_of(msg.content).strip()
-                    if text:
-                        segments.append(text)
-
-    final_text = "\n\n".join(segments)
-    # The tool log goes only into stored history, not the answer returned to the user.
-    stored_text = final_text
-    if log:
-        stored_text += f"\n\n[Tools used this turn (results truncated; the answer above was written from the full results):\n{format_log(log)}]"
-    updated_history = messages + [{"role": "assistant", "content": stored_text}]
-    return final_text, updated_history
+    return await stream_agent(agent, user_text, history, on_progress)

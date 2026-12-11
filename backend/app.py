@@ -12,6 +12,7 @@ from routes.financials import router as financials_router
 from routes.formulas import router as formulas_router
 from routes.health import router as health_router
 from routes.insiders import router as insiders_router
+from routes.japan import router as japan_router
 from routes.proxies import router as proxies_router
 from routes.review import router as review_router
 import logging
@@ -35,6 +36,7 @@ def create_app():
     app.include_router(formulas_router)
     app.include_router(health_router)
     app.include_router(insiders_router)
+    app.include_router(japan_router)
     app.include_router(proxies_router)
     app.include_router(review_router)
 

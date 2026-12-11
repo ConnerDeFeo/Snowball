@@ -11,6 +11,7 @@ services:
     environment:
       - AWS_DEFAULT_REGION=us-east-2
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - EDINET_API_KEY=${EDINET_API_KEY}
 
 secrets:
   EDGAR_IDENTITY:

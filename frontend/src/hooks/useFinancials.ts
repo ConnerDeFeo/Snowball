@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as FinancialsService from '../services/FinancialsService'
 import { ApiError } from '../services/API'
+import { FINANCIALS_PATH } from '../constants/statements'
 import type { FilingStatements } from '../services/types/FinancialsTypes'
 
-// Cached financial statements for every 10-K/10-Q (newest first).
-export function useFinancials(tckr: string) {
+// A company's cached financial statements, one entry per filing (newest first).
+export function useFinancials(tckr: string, basePath: string = FINANCIALS_PATH) {
   // Data is stored with the ticker it was fetched for, so another ticker's statements are never shown.
   const [data, setData] = useState<{ key: string; filings: FilingStatements[] }>({ key: '', filings: [] })
   const [error, setError] = useState<string | null>(null)
@@ -16,7 +17,7 @@ export function useFinancials(tckr: string) {
     setLoading(true)
     setError(null)
     try {
-      const filings = await FinancialsService.getFinancials(tckr)
+      const filings = await FinancialsService.getFinancials(tckr, basePath)
       if (id === latest.current) setData({ key: tckr, filings })
     } catch (err) {
       if (id !== latest.current) return
@@ -25,7 +26,7 @@ export function useFinancials(tckr: string) {
     } finally {
       if (id === latest.current) setLoading(false)
     }
-  }, [tckr])
+  }, [tckr, basePath])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches statements for the current ticker on mount and whenever they change

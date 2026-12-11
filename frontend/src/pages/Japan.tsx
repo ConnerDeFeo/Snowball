@@ -3,19 +3,20 @@ import { useParams } from 'react-router-dom'
 import AppShell from '../shared/layout/AppShell'
 import ViewNav from '../features/sidebar/ViewNav'
 import ChatView from '../features/company/subfeatures/chat/ChatView'
-import FinancialsView from '../features/financials/FinancialsView'
+import JapanFinancialsView from '../features/japan/JapanFinancialsView'
 import { JAPAN_VIEWS } from '../constants/companyViews'
 import { JAPAN_REVIEW_PATH } from '../constants/chat'
+import { JAPAN_FINANCIALS_PATH } from '../constants/statements'
 import { useCompanyView } from '../hooks/useCompanyView'
 import { useSlashToChat } from '../hooks/useSlashToChat'
 import { useChat } from '../hooks/useChat'
 import { useChatModel } from '../hooks/useChatModel'
 import { useChatDraft } from '../hooks/useChatDraft'
+import { useFinancials } from '../hooks/useFinancials'
 import { useFinancialsSelection } from '../hooks/useFinancialsSelection'
 import { recordRecent } from '../hooks/useRecents'
 
-// A Japanese company: chat and financials only. No Japan backend yet, so
-// financials are empty and chat requests fail.
+// A Japanese company: chat and financials only, both from EDINET filings.
 function Japan() {
   const { code = '' } = useParams<{ code: string }>()
   const { view, setView } = useCompanyView(JAPAN_VIEWS)
@@ -24,6 +25,7 @@ function Japan() {
   const chat = useChat({ tckr: code, model, effort, reviewPath: JAPAN_REVIEW_PATH })
   const draft = useChatDraft()
   const financialsSelection = useFinancialsSelection()
+  const financials = useFinancials(code, JAPAN_FINANCIALS_PATH)
 
   useEffect(() => {
     if (code) recordRecent(code, 'jp')
@@ -48,13 +50,11 @@ function Japan() {
       )}
       {view === 'financials' && (
         <div className="h-full overflow-y-auto p-6">
-          <FinancialsView
-            tckr={code}
-            filings={[]}
-            loading={false}
-            error={null}
-            onRetry={() => {}}
-            fetching={false}
+          <JapanFinancialsView
+            filings={financials.filings}
+            loading={financials.loading}
+            error={financials.error}
+            onRetry={financials.refresh}
             selection={financialsSelection}
           />
         </div>

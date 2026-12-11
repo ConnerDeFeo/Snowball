@@ -31,5 +31,13 @@ export const LABEL_FIGURE = /\$\s?\d|\d{1,3}(,\d{3})+|\d.*\bshares\b|\bshares\b.
 export const LABEL_BRACKET = /\s*\(([^()]*)\)/g
 export const LABEL_CLAUSE_BREAK = /[,;] /
 
-// USD values are shown in millions, like most 10-Ks.
-export const USD_DIVISOR = 1_000_000
+export const FINANCIALS_PATH = '/financials'
+export const JAPAN_FINANCIALS_PATH = '/japan/financials'
+
+// Money is shown in millions, like most filings.
+export const MILLION = 1_000_000
+export const MONEY_UNITS = ['usd', 'jpy']
+
+// Japanese companies file annual and half-year reports; no quarterly view.
+export const JAPAN_FINANCIALS_MODES = FINANCIALS_MODES.filter((m) => m.value !== 'quarterly')
+export const JAPAN_ANNUAL_FORM = 'Annual'

@@ -8,21 +8,12 @@ from utils.s3 import retrieve
 MAX_HITS = 20
 CONTEXT_CHARS = 200
 
-# Key layout matches filings/read_section.py: filings/{tckr}/{form}/{year}[/{quarter}]/sections.json
-# Returns None if that filing's sections.json isn't cached.
-def grep_filing(tckr: str, form: str, year: str, quarter: str | None, pattern: str) -> str | None:
+# Matches of `pattern` across {section name: text}, each with its surrounding context.
+def grep_sections(sections: dict[str, str], pattern: str) -> str:
     try:
         rx = re.compile(pattern, re.IGNORECASE)
     except re.error as e:
         return f"invalid regex: {e}"
-
-    middle = f"{year}/{quarter}" if quarter else year
-    try:
-        sections = json.loads(retrieve(f"filings/{tckr}/{form}/{middle}/sections.json"))
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "NoSuchKey":
-            return None
-        raise
 
     hits = []
     total = 0
@@ -38,3 +29,16 @@ def grep_filing(tckr: str, form: str, year: str, quarter: str | None, pattern: s
     if total > MAX_HITS:
         hits.append(f"({total - MAX_HITS} more matches, narrow your pattern)")
     return "\n---\n".join(hits)
+
+
+# Key layout matches filings/read_section.py: filings/{tckr}/{form}/{year}[/{quarter}]/sections.json
+# Returns None if that filing's sections.json isn't cached.
+def grep_filing(tckr: str, form: str, year: str, quarter: str | None, pattern: str) -> str | None:
+    middle = f"{year}/{quarter}" if quarter else year
+    try:
+        sections = json.loads(retrieve(f"filings/{tckr}/{form}/{middle}/sections.json"))
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "NoSuchKey":
+            return None
+        raise
+    return grep_sections(sections, pattern)
