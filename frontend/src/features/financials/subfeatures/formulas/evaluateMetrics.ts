@@ -1,6 +1,6 @@
 import { parseFormula } from './parseFormula'
 import { findRow } from './resolveRefs'
-import { PERCENT_UNIT, PERIOD_COLUMN, STATEMENTS } from '../../../../constants/statements'
+import { DOLLAR_METRIC_UNIT, PERCENT_UNIT, PERIOD_COLUMN, STATEMENTS } from '../../../../constants/statements'
 import type { MergedStatements } from './mergedStatements'
 import type { Formula } from '../../../../services/types/FormulasTypes'
 import type { Statement, StatementRow } from '../../../../services/types/FinancialsTypes'
@@ -34,7 +34,7 @@ function metricRow(statements: MergedStatements, formula: Formula, dates: string
     label: formula.format === 'percent' ? `${formula.name} (%)` : formula.name,
     level: 0,
     abstract: false,
-    unit: formula.format === 'usd' ? 'USD' : formula.format === 'percent' ? PERCENT_UNIT : null,
+    unit: formula.format === 'usd' ? DOLLAR_METRIC_UNIT : formula.format === 'percent' ? PERCENT_UNIT : null,
     values,
   }
 }

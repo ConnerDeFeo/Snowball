@@ -37,7 +37,9 @@ export const JAPAN_FINANCIALS_PATH = '/japan/financials'
 // Money is shown in millions, like most filings.
 export const MILLION = 1_000_000
 export const MONEY_UNITS = ['usd', 'jpy']
-export const PERCENT_UNIT = 'percent' // set on custom percent metrics
+// Set on custom metrics, whose values get a symbol (statement rows don't).
+export const PERCENT_UNIT = 'percent'
+export const DOLLAR_METRIC_UNIT = 'usd-metric'
 
 // Japanese companies file annual and half-year reports; no quarterly view.
 export const JAPAN_FINANCIALS_MODES = FINANCIALS_MODES.filter((m) => m.value !== 'quarterly')
