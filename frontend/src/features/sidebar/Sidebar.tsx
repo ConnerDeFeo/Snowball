@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import TickerSearch from '../../shared/TickerSearch'
 import RecentList from './RecentList'
 import MarketPicker from './MarketPicker'
@@ -9,22 +9,29 @@ interface SidebarProps {
   // Set on the company page so the editor opens in place instead of navigating away.
   onEditChecklist?: () => void
   editingChecklist?: boolean
+  onClose: () => void
 }
 
 const EDIT_LINK_CLASS = 'mr-4 rounded-lg px-3 py-2 text-sm font-medium transition-colors'
 const activeClass = (active: boolean) =>
   active ? 'bg-white text-secondary-deep shadow-sm' : 'text-slate-600 hover:bg-white/60'
 
-function Sidebar({ children, onEditChecklist, editingChecklist }: SidebarProps) {
+function Sidebar({ children, onEditChecklist, editingChecklist, onClose }: SidebarProps) {
   const { market } = useMarket()
 
   return (
     <div className="flex h-full flex-col gap-4 border-r border-secondary-ice bg-secondary-ice/40 py-4 pl-4">
       <div className="flex items-center justify-between pr-4">
-        <Link to="/" className="flex items-center gap-2 text-lg font-bold text-slate-800">
-          <span className="text-secondary-deep">❄</span>
+        <div className="flex items-center gap-2 text-lg font-bold text-slate-800">
+          <button
+            onClick={onClose}
+            className="cursor-pointer rounded-lg px-1 text-secondary-deep hover:bg-secondary-ice"
+            aria-label="Close menu"
+          >
+            ❄
+          </button>
           Snowball
-        </Link>
+        </div>
         <MarketPicker />
       </div>
       <div className="pr-4">
