@@ -1,8 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useRecents } from '../../hooks/useRecents'
+import { useMarket } from '../../hooks/useMarket'
+import { marketInfo } from '../../constants/markets'
 
 function RecentList() {
-  const { recents, loading } = useRecents()
+  const { market } = useMarket()
+  const { recents, loading } = useRecents(market)
+  const { path } = marketInfo(market)
 
   if (loading || recents.length === 0) return null
 
@@ -13,7 +17,7 @@ function RecentList() {
         {recents.map((r) => (
           <li key={r.ticker}>
             <Link
-              to={`/company/${r.ticker}`}
+              to={`${path}/${r.ticker}`}
               className="flex items-center justify-between rounded-lg px-3 py-1.5 text-sm text-slate-600 transition-colors hover:bg-white/60"
             >
               <span className="font-medium">{r.ticker}</span>

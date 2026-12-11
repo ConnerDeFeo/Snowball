@@ -141,7 +141,7 @@ function Company() {
     >
       {view === EDIT_CHECKLIST_VIEW && <ChecklistEditor onChanged={onChecklistChanged} />}
       {view === 'chat' && (
-        <ChatView tckr={tckr} years={coverage.yearsLoaded} chat={chat} draft={draft} inputRef={inputRef} model={model} onModelChange={setModel} effort={effort} onEffortChange={setEffort} />
+        <ChatView tckr={tckr} chat={chat} draft={draft} inputRef={inputRef} model={model} onModelChange={setModel} effort={effort} onEffortChange={setEffort} />
       )}
       {view === 'checklist' && (
         <div className="h-full p-6">

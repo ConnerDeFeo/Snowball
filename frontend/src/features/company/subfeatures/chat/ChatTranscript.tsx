@@ -41,7 +41,6 @@ function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscrip
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-400">Type @ to attach a filing section</p>
       </div>
     )
   }

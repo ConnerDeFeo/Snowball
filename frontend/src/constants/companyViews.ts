@@ -8,6 +8,9 @@ export const COMPANY_VIEWS = [
   { value: 'amendments', label: 'Amendments' },
 ] as const
 
+// Japanese companies only have these tabs.
+export const JAPAN_VIEWS = COMPANY_VIEWS.filter((v) => v.value === 'chat' || v.value === 'financials')
+
 // Not a tab in COMPANY_VIEWS: reached from the sidebar's "Edit checklist" button.
 export const EDIT_CHECKLIST_VIEW = 'edit-checklist'
 

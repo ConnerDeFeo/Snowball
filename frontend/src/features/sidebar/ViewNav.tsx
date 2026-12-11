@@ -4,6 +4,7 @@ import type { CompanyView } from '../../constants/companyViews'
 import type { EvidenceCategory } from '../../services/types/EvidenceTypes'
 
 interface ViewNavProps {
+  views?: readonly (typeof COMPANY_VIEWS)[number][]
   value: CompanyView | null
   onChange: (view: CompanyView) => void
   checklistCount?: string
@@ -15,10 +16,10 @@ interface ViewNavProps {
   checklistFooter?: React.ReactNode
 }
 
-function ViewNav({ value, onChange, checklistCount, categories = [], selectedCategoryId, onSelectCategory, checklistFooter }: ViewNavProps) {
+function ViewNav({ views = COMPANY_VIEWS, value, onChange, checklistCount, categories = [], selectedCategoryId, onSelectCategory, checklistFooter }: ViewNavProps) {
   return (
     <nav className="flex flex-col gap-1">
-      {COMPANY_VIEWS.map((v) => (
+      {views.map((v) => (
         <div key={v.value} className="flex flex-col gap-1">
           <button
             data-close

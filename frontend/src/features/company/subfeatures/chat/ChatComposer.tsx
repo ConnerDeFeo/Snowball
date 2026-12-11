@@ -1,18 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { useChatDraft } from '../../../../hooks/useChatDraft'
-import MentionPicker from './MentionPicker'
 import ModelPicker from './ModelPicker'
 import Button from '../../../../shared/Button'
-import { displayMention } from '../../../../constants/categories'
 import { CHAT_DISCLOSURE } from '../../../../constants/chat'
 import type { ChatEffort, ChatModel } from '../../../../constants/chatModels'
-import type { Mention } from '../../../../services/types/ReviewTypes'
 
 interface ChatComposerProps {
   busy: boolean
   draft: ReturnType<typeof useChatDraft>
-  years: number[]
-  onSend: (text: string, mentions: Mention[]) => void
+  onSend: (text: string) => void
   onStop: () => void
   inputRef: React.RefObject<HTMLTextAreaElement | null>
   model: ChatModel
@@ -22,9 +18,8 @@ interface ChatComposerProps {
   onNewChat?: () => void // omitted when there is nothing to reset
 }
 
-function ChatComposer({ busy, draft, years, onSend, onStop, inputRef, model, onModelChange, effort, onEffortChange, onNewChat }: ChatComposerProps) {
-  const { text, setText, mentions, setMentions } = draft
-  const [pickerOpen, setPickerOpen] = useState(false)
+function ChatComposer({ busy, draft, onSend, onStop, inputRef, model, onModelChange, effort, onEffortChange, onNewChat }: ChatComposerProps) {
+  const { text, setText } = draft
 
   // Auto-grow the textarea up to a cap.
   useEffect(() => {
@@ -37,9 +32,8 @@ function ChatComposer({ busy, draft, years, onSend, onStop, inputRef, model, onM
   function submit() {
     const trimmed = text.trim()
     if (!trimmed || busy) return
-    onSend(trimmed, mentions)
+    onSend(trimmed)
     setText('')
-    setMentions([])
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -49,59 +43,19 @@ function ChatComposer({ busy, draft, years, onSend, onStop, inputRef, model, onM
     }
   }
 
-  // Typing "@" opens the section picker instead of inserting the character.
-  function handleChange(value: string) {
-    if (value.endsWith('@') && !text.endsWith('@')) {
-      setText(value.slice(0, -1))
-      setPickerOpen(true)
-    } else {
-      setText(value)
-    }
-  }
-
   return (
-    <div className="relative mx-auto w-full max-w-3xl p-3 pb-2">
-      {pickerOpen && (
-        <div className="absolute right-3 bottom-full left-3 mb-1">
-          <MentionPicker years={years} onAdd={(m) => setMentions((prev) => [...prev, m])} onClose={() => setPickerOpen(false)} />
-        </div>
-      )}
-
+    <div className="mx-auto w-full max-w-3xl p-3 pb-2">
       <div className="rounded-2xl border border-secondary-ice bg-primary px-3 py-2 focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/30">
-        {mentions.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {mentions.map((m, i) => (
-              <span key={i} className="inline-flex items-center gap-1 rounded-full bg-secondary-ice px-2.5 py-0.5 text-xs text-slate-600">
-                {displayMention(m)}
-                <button
-                  onClick={() => setMentions((prev) => prev.filter((_, j) => j !== i))}
-                  className="cursor-pointer text-slate-400 hover:text-slate-700"
-                  aria-label="Remove mention"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}
             value={text}
-            onChange={(e) => handleChange(e.target.value)}
+            onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
             rows={1}
             placeholder="Ask Snowball…  ( / to focus )"
             className="max-h-40 flex-1 resize-none bg-transparent py-1 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
-          <button
-            onClick={() => setPickerOpen(true)}
-            disabled={pickerOpen}
-            title="Attach a filing section"
-            className="h-8 w-8 cursor-pointer rounded-full text-secondary-deep hover:bg-secondary-ice disabled:opacity-40"
-          >
-            @
-          </button>
           <button
             onClick={busy ? onStop : submit}
             disabled={!busy && !text.trim()}

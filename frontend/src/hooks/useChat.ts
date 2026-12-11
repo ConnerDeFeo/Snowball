@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as ReviewService from '../services/ReviewService'
 import { ApiError } from '../services/API'
 import { reviewSessionKey } from '../constants/storageKeys'
+import { REVIEW_PATH } from '../constants/chat'
 import type { ChatEffort, ChatModel } from '../constants/chatModels'
-import type { Mention } from '../services/types/ReviewTypes'
 
 // One piece of an assistant turn, in the order it happened.
 export type ChatPart =
@@ -26,9 +26,10 @@ interface UseChatOptions {
   tckr: string
   model: ChatModel
   effort: ChatEffort
+  reviewPath?: string
 }
 
-export function useChat({ tckr, model, effort }: UseChatOptions) {
+export function useChat({ tckr, model, effort, reviewPath = REVIEW_PATH }: UseChatOptions) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [live, setLive] = useState<ChatPart[]>([])
   const liveRef = useRef<ChatPart[]>([]) // latest live parts, readable from the stream callback
@@ -45,16 +46,16 @@ export function useChat({ tckr, model, effort }: UseChatOptions) {
     setMessages([])
     updateLive([])
     // The blank transcript means a fresh chat: drop the stored session (also runs on page load).
-    sessionStorage.removeItem(reviewSessionKey(tckr))
-  }, [tckr, updateLive])
+    sessionStorage.removeItem(reviewSessionKey(reviewPath, tckr))
+  }, [tckr, reviewPath, updateLive])
 
   const send = useCallback(
-    async (text: string, mentions: Mention[] = []) => {
+    async (text: string) => {
       setMessages((prev) => [...prev, { role: 'user', text }])
       updateLive([])
       setBusy(true)
 
-      const key = reviewSessionKey(tckr)
+      const key = reviewSessionKey(reviewPath, tckr)
       const sessionId = sessionStorage.getItem(key) ?? undefined
 
       // Commits the in-flight turn as a message and clears it.
@@ -72,12 +73,11 @@ export function useChat({ tckr, model, effort }: UseChatOptions) {
       abortRef.current = controller
 
       try {
-        await ReviewService.streamReview(tckr, {
+        await ReviewService.streamReview(reviewPath, tckr, {
           user_text: text,
           model,
           effort,
           ...(sessionId && { session_id: sessionId }),
-          ...(mentions.length > 0 && { mentions }),
         }, (frame) => {
           if (frame.type === 'token') {
             const parts = liveRef.current
@@ -107,16 +107,16 @@ export function useChat({ tckr, model, effort }: UseChatOptions) {
         setBusy(false)
       }
     },
-    [tckr, model, effort, updateLive],
+    [tckr, model, effort, reviewPath, updateLive],
   )
 
   const stop = useCallback(() => abortRef.current?.abort(), [])
 
   const reset = useCallback(() => {
-    sessionStorage.removeItem(reviewSessionKey(tckr))
+    sessionStorage.removeItem(reviewSessionKey(reviewPath, tckr))
     setMessages([])
     updateLive([])
-  }, [tckr, updateLive])
+  }, [tckr, reviewPath, updateLive])
 
   return { messages, live, busy, send, stop, reset }
 }
