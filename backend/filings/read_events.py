@@ -1,10 +1,7 @@
 import json
-from concurrent.futures import ThreadPoolExecutor
-
-from botocore.exceptions import ClientError
 
 from enums.FormType import FormType
-from utils.s3 import list_keys, retrieve
+from utils.s3 import list_keys, retrieve_many, retrieve_or_none
 
 META = "meta.json"
 
@@ -14,20 +11,15 @@ META = "meta.json"
 def list_metas(tckr: str, folder: str) -> list[dict]:
     prefix = f"filings/{tckr}/{folder}/"
     keys = [k for k in list_keys(prefix) if k.endswith(f"/{META}")]
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        metas = list(pool.map(lambda k: json.loads(retrieve(k)), keys))
+    metas = [json.loads(body) for body in retrieve_many(keys)]
     metas.sort(key=lambda m: m["id"], reverse=True)
     return metas
 
 
 # Text of one cached file, or None if it isn't cached.
 def read_file(tckr: str, folder: str, item_id: str, name: str) -> str | None:
-    try:
-        return retrieve(f"filings/{tckr}/{folder}/{item_id}/{name}").decode("utf-8")
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "NoSuchKey":
-            return None
-        raise
+    body = retrieve_or_none(f"filings/{tckr}/{folder}/{item_id}/{name}")
+    return body.decode("utf-8") if body is not None else None
 
 
 def list_events(tckr: str) -> list[dict]:

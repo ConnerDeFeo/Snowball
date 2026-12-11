@@ -1,10 +1,19 @@
 # Runs one agent turn, reporting tokens and tool calls as they happen. Shared by
 # the US and Japan agents.
-from typing import Awaitable, Callable, Optional
+from typing import Optional
 
 from langchain_core.messages import AIMessageChunk
 
 from tools.tool_log import format_log, record_call, record_result
+from utils.sse import ProgressFn
+
+# System prompt text explaining the log stream_agent appends to stored answers.
+TOOL_LOG_NOTE = (
+    "Earlier assistant turns end with a [Tools used this turn] log. That log is only a short digest "
+    "of each result. You saw the full results when you wrote that answer, so quotes and figures in "
+    "your earlier answers are verified. Don't re-check, doubt or retract them just because they "
+    "don't appear in the digest. Re-call a tool only to read new material, or if the user disputes a specific claim."
+)
 
 
 def _text_of(content) -> str:
@@ -19,7 +28,7 @@ async def stream_agent(
     user_text: str,
     history: Optional[list[dict]] = None,
     # Callable function that takes dict param and returns awaitable nothing
-    on_progress: Optional[Callable[[dict], Awaitable[None]]] = None,
+    on_progress: Optional[ProgressFn] = None,
 ) -> tuple[str, list[dict]]:
     if on_progress:
         await on_progress({"type": "start"})

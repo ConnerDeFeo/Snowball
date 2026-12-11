@@ -7,12 +7,15 @@ from fastapi.responses import StreamingResponse
 
 logger = logging.getLogger(__name__)
 
+# An async sink for one progress frame.
+ProgressFn = Callable[[dict], Awaitable[None]]
+
 
 def sse_frame(payload: dict) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
 
-async def sse_stream(job: Callable[[Callable[[dict], Awaitable[None]]], Awaitable[dict]]):
+async def sse_stream(job: Callable[[ProgressFn], Awaitable[dict]]):
     """Bridges a push-style on_progress callback to a pull-style async generator.
 
     `job` is awaited with an on_progress sink; its return value is streamed
@@ -23,8 +26,8 @@ async def sse_stream(job: Callable[[Callable[[dict], Awaitable[None]]], Awaitabl
 
     async def run():
         try:
-            # Start the job function handed down wiht on_progress for hte main function being a put into the queue
-            # Outter queue.put returns the jobs final bit of information saying to wrap everything up
+            # Start the job function handed down with on_progress for the main function being a put into the queue
+            # Outer queue.put returns the jobs final bit of information saying to wrap everything up
             await queue.put(await job(queue.put))
         except Exception as e:
             logger.exception("streaming job failed")
@@ -43,7 +46,7 @@ async def sse_stream(job: Callable[[Callable[[dict], Awaitable[None]]], Awaitabl
         task.cancel()
 
 
-def sse_response(job: Callable[[Callable[[dict], Awaitable[None]]], Awaitable[dict]]) -> StreamingResponse:
+def sse_response(job: Callable[[ProgressFn], Awaitable[dict]]) -> StreamingResponse:
     return StreamingResponse(
         sse_stream(job),
         media_type="text/event-stream",

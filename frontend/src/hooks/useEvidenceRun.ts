@@ -1,7 +1,7 @@
 import { useCallback, useReducer, useRef } from 'react'
 import * as DocumentService from '../services/DocumentService'
 import * as EvidenceService from '../services/EvidenceService'
-import { ApiError } from '../services/API'
+import { errorMessage } from '../services/API'
 import { useToast } from './useToast'
 import { evidenceRunReducer, initialRunState } from './evidenceRunReducer'
 import type { EvidenceScope } from '../services/EvidenceService'
@@ -95,7 +95,7 @@ export function useEvidenceRun({ tckr, onResult }: UseEvidenceRunOptions) {
           controller.signal,
         )
       } catch (err) {
-        fail(err instanceof ApiError ? err.detail : 'Checklist run failed')
+        fail(errorMessage(err, 'Checklist run failed'))
       } finally {
         activeRef.current = false
       }

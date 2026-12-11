@@ -1,6 +1,7 @@
 import CategoryDetail from './CategoryDetail'
 import RunBanner from './RunBanner'
 import EmptyState from '../../shared/EmptyState'
+import RetryButton from '../../shared/RetryButton'
 import type { RunTarget } from '../../hooks/useEvidenceRun'
 import type { RunState } from '../../hooks/evidenceRunReducer'
 import type { EvidenceCategory } from '../../services/types/EvidenceTypes'
@@ -27,7 +28,7 @@ function ChecklistView({ categories, selectedId, loading, error, onRetry, active
       <EmptyState
         title="Couldn't load evidence"
         description={error}
-        action={<button onClick={onRetry} className="text-sm font-semibold text-secondary-deep underline">Retry</button>}
+        action={<RetryButton onClick={onRetry} />}
       />
     )
   }

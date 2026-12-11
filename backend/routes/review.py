@@ -9,6 +9,7 @@ from context.mentions import render_mentions
 from filings.manifest import filings_manifest
 from pydantic import BaseModel
 from tools.agent import run_agent
+from utils.chat_model import DEFAULT_MODEL, MODELS
 from utils.dynamo import companies_table, review_sessions_table
 from utils.sse import sse_response
 
@@ -25,7 +26,7 @@ class ReviewRequest(BaseModel):
     user_text: str
     session_id: str | None = None
     mentions: list[Mention] = []
-    model: Literal["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"] = "claude-haiku-5-5"
+    model: Literal[MODELS] = DEFAULT_MODEL
     effort: Literal["low", "medium", "high"] = "low"
 
 

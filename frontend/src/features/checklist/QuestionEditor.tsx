@@ -5,7 +5,7 @@ import Checkbox from '../../shared/Checkbox'
 import Button from '../../shared/Button'
 import Spinner from '../../shared/Spinner'
 import * as ChecklistService from '../../services/ChecklistService'
-import { ApiError } from '../../services/API'
+import { errorMessage } from '../../services/API'
 import { useToast } from '../../hooks/useToast'
 import { SECTION_FORMS } from '../../enums/FormType'
 import { sectionsForForm } from '../../enums/Sections'
@@ -48,7 +48,7 @@ function QuestionEditor({ categoryId, existing, nextOrder, onDone, onCancel }: Q
       }
       onDone()
     } catch (err) {
-      showToast({ kind: 'error', message: err instanceof ApiError ? err.detail : 'Failed to save question' })
+      showToast({ kind: 'error', message: errorMessage(err, 'Failed to save question') })
     } finally {
       setBusy(false)
     }

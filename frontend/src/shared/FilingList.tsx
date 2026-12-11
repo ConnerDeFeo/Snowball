@@ -3,17 +3,27 @@ import { useScrollMemory } from '../hooks/useScrollMemory'
 
 interface Filing {
   id: string
-  form: string
   filing_date: string
-  period_of_report: string | null
+  form?: string
+  period_of_report?: string | null
 }
 
-interface FilingListProps {
-  filings: Filing[]
+interface FilingListProps<T extends Filing> {
+  filings: T[]
   onSelect: (id: string) => void
+  renderTags?: (filing: T) => React.ReactNode // defaults to the form and period
 }
 
-function FilingList({ filings, onSelect }: FilingListProps) {
+function formTags(f: Filing) {
+  return (
+    <>
+      <span className="rounded-full bg-secondary-ice px-2 py-0.5 text-xs text-secondary-deep">{f.form}</span>
+      {f.period_of_report && <span className="text-xs text-slate-500">period {f.period_of_report}</span>}
+    </>
+  )
+}
+
+function FilingList<T extends Filing>({ filings, onSelect, renderTags = formTags }: FilingListProps<T>) {
   const scrollMemory = useScrollMemory()
 
   return (
@@ -21,10 +31,7 @@ function FilingList({ filings, onSelect }: FilingListProps) {
       {filings.map((f) => (
         <Tile key={f.id} onClick={() => onSelect(f.id)}>
           <p className="text-sm font-semibold text-slate-800">{f.filing_date}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-1">
-            <span className="rounded-full bg-secondary-ice px-2 py-0.5 text-xs text-secondary-deep">{f.form}</span>
-            {f.period_of_report && <span className="text-xs text-slate-500">period {f.period_of_report}</span>}
-          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-1">{renderTags(f)}</div>
         </Tile>
       ))}
     </div>

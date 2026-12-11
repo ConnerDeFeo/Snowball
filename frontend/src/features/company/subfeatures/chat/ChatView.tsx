@@ -1,21 +1,10 @@
 import ChatTranscript from './ChatTranscript'
 import ChatComposer from './ChatComposer'
-import type { useChat } from '../../../../hooks/useChat'
-import type { useChatDraft } from '../../../../hooks/useChatDraft'
-import type { ChatEffort, ChatModel } from '../../../../constants/chatModels'
+import type { ChatPanel } from '../../../../hooks/useChatPanel'
 
-interface ChatViewProps {
-  tckr: string
-  chat: ReturnType<typeof useChat>
-  draft: ReturnType<typeof useChatDraft>
-  inputRef: React.RefObject<HTMLTextAreaElement | null>
-  model: ChatModel
-  onModelChange: (model: ChatModel) => void
-  effort: ChatEffort
-  onEffortChange: (effort: ChatEffort) => void
-}
+function ChatView({ panel }: { panel: ChatPanel }) {
+  const { tckr, chat, draft, inputRef, model, setModel, effort, setEffort } = panel
 
-function ChatView({ tckr, chat, draft, inputRef, model, onModelChange, effort, onEffortChange }: ChatViewProps) {
   return (
     <div className="flex h-full flex-col">
       <ChatTranscript
@@ -32,9 +21,9 @@ function ChatView({ tckr, chat, draft, inputRef, model, onModelChange, effort, o
         onStop={chat.stop}
         inputRef={inputRef}
         model={model}
-        onModelChange={onModelChange}
+        onModelChange={setModel}
         effort={effort}
-        onEffortChange={onEffortChange}
+        onEffortChange={setEffort}
         onNewChat={chat.messages.length > 0 ? chat.reset : undefined}
       />
     </div>

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
-from events.read_events import list_events, read_event
+from filings.read_events import list_events, read_event
 
 router = APIRouter()
 

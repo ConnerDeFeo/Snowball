@@ -1,6 +1,7 @@
 import CategoryList from './CategoryList'
 import CategoryEditor from './CategoryEditor'
 import EmptyState from '../../shared/EmptyState'
+import RetryButton from '../../shared/RetryButton'
 import { useChecklist } from '../../hooks/useChecklist'
 import { useScrollMemory } from '../../hooks/useScrollMemory'
 import { useSelectedCategory } from '../../hooks/useSelectedCategory'
@@ -27,11 +28,7 @@ function ChecklistEditor({ onChanged }: { onChanged?: () => void }) {
             <EmptyState
               title="Couldn't load the checklist"
               description={checklist.error}
-              action={
-                <button onClick={checklist.refresh} className="text-sm font-semibold text-secondary-deep underline">
-                  Retry
-                </button>
-              }
+              action={<RetryButton onClick={checklist.refresh} />}
             />
           </div>
         ) : (

@@ -7,6 +7,5 @@ anthropic
 langchain
 langchain-anthropic
 edgartools
-python-multipart
 python-dotenv
 

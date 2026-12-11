@@ -1,7 +1,4 @@
-import json
-
-from document_retrieval.store_8k import _event_markdown, _iso
-from utils.s3 import store
+from document_retrieval.store_filing import store_markdown_filing
 
 FOLDER = "insiders"
 
@@ -45,18 +42,7 @@ def _filer_and_transactions(form: str, report) -> tuple[str, list[dict]]:
     return (persons[0].name if persons else ""), []
 
 
-# Stores filings/{tckr}/insiders/{filing_date}_{accession}/doc.md and meta.json.
 def store_insider(tckr: str, filing):
     form = _short_form(filing.form)
-    event_id = f"{_iso(filing.filing_date)}_{filing.accession_no}"
-    base = f"filings/{tckr}/{FOLDER}/{event_id}"
     filer, transactions = _filer_and_transactions(form, filing.obj())
-    meta = {
-        "id": event_id,
-        "form": form,
-        "filing_date": _iso(filing.filing_date),
-        "filer": filer,
-        "transactions": transactions,
-    }
-    store(f"{base}/doc.md", (filing.markdown() or _event_markdown(filing)).encode("utf-8"))
-    store(f"{base}/meta.json", json.dumps(meta).encode("utf-8"))
+    store_markdown_filing(tckr, FOLDER, filing, form=form, filer=filer, transactions=transactions)

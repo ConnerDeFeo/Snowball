@@ -1,7 +1,7 @@
 # tools/agent.py
 import asyncio
 import json
-from typing import Awaitable, Callable, Optional
+from typing import Optional
 
 from langchain.agents import create_agent
 from langchain_core.tools import tool
@@ -13,8 +13,9 @@ from filings.grep_filing import grep_filing
 from filings.manifest import filings_manifest
 from filings.proxy import grep_proxy, read_proxy as fetch_proxy
 from filings.read_section import read_section as fetch_section
-from tools.stream_agent import stream_agent
+from tools.stream_agent import TOOL_LOG_NOTE, stream_agent
 from utils.chat_model import DEFAULT_EFFORT, DEFAULT_MODEL, chat_model
+from utils.sse import ProgressFn
 
 # A single fetch_filings call may load at most this many years (matches the default window).
 MAX_FETCH_YEARS = DEFAULT_YEARS_BACK
@@ -28,7 +29,7 @@ async def run_agent(
     # with a compact [Tools used this turn] log (calls + short digests, not full results).
     history: Optional[list[dict]] = None,
     # Callable function that takes dict param and returns awaitable nothing
-    on_progress: Optional[Callable[[dict], Awaitable[None]]] = None,
+    on_progress: Optional[ProgressFn] = None,
     model: str = DEFAULT_MODEL,
     effort: str = DEFAULT_EFFORT,
 ) -> tuple[str, list[dict]]:
@@ -140,10 +141,7 @@ async def run_agent(
             "If nothing is loaded at all, call fetch_filings for the last few years before answering. "
             "Cite the form, year and section you relied on. "
             "When you rely on figures from a tool result, state them explicitly in your answer. "
-            "Earlier assistant turns end with a [Tools used this turn] log. That log is only a short digest "
-            "of each result. You saw the full results when you wrote that answer, so quotes and figures in "
-            "your earlier answers are verified. Don't re-check, doubt or retract them just because they "
-            "don't appear in the digest. Re-call a tool only to read new material, or if the user disputes a specific claim."
+            f"{TOOL_LOG_NOTE}"
         ),
     )
 

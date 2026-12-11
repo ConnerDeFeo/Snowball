@@ -8,8 +8,3 @@ export function isAnswered(question: EvidenceQuestion): boolean {
 export function countAnswered(category: EvidenceCategory): number {
   return category.questions.filter(isAnswered).length
 }
-
-// Number of filings the question has evidence for.
-export function filingCount(question: EvidenceQuestion): number {
-  return question.evidence.length
-}

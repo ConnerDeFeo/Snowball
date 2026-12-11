@@ -1,9 +1,10 @@
 import asyncio
-from typing import Awaitable, Callable, Optional
+from typing import Optional
 
 from constants.years import current_year
 from document_retrieval.get_documents import get_documents
 from utils.dynamo import companies_table
+from utils.sse import ProgressFn
 
 
 # Splits sorted years into runs of consecutive years, e.g. [2017, 2019, 2020] -> [[2017], [2019, 2020]].
@@ -24,7 +25,7 @@ def _runs(years: list[int]) -> list[list[int]]:
 async def ensure_years(
     tckr: str,
     years: list[int],
-    on_progress: Optional[Callable[[dict], Awaitable[None]]] = None,
+    on_progress: Optional[ProgressFn] = None,
 ) -> bool:
     loaded = await asyncio.to_thread(companies_table.get_years_loaded, tckr)
     wanted = {int(y) for y in years}

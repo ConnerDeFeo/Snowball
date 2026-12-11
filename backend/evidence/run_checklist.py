@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from datetime import datetime, timezone
-from typing import Awaitable, Callable, Optional
+from typing import Optional
 
 from checklist import load
 from constants.years import DEFAULT_YEARS_BACK, last_years
@@ -10,6 +10,7 @@ from evidence import answer, assemble, evidence_cache, plan_work
 from evidence.extract import extract_and_store
 from evidence.fetch_sections import fetch_sections
 from utils.dynamo import companies_table
+from utils.sse import ProgressFn
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ async def run_checklist(
     tckr: str,
     category_id: Optional[str] = None,
     question_id: Optional[str] = None,
-    on_progress: Optional[Callable[[dict], Awaitable[None]]] = None,
+    on_progress: Optional[ProgressFn] = None,
 ) -> list[dict]:
     categories = await asyncio.to_thread(load.select, category_id, question_id)
 

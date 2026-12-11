@@ -1,9 +1,7 @@
 import json
 import re
 
-from botocore.exceptions import ClientError
-
-from utils.s3 import retrieve
+from utils.s3 import retrieve_or_none
 
 MAX_HITS = 20
 CONTEXT_CHARS = 200
@@ -35,10 +33,8 @@ def grep_sections(sections: dict[str, str], pattern: str) -> str:
 # Returns None if that filing's sections.json isn't cached.
 def grep_filing(tckr: str, form: str, year: str, quarter: str | None, pattern: str) -> str | None:
     middle = f"{year}/{quarter}" if quarter else year
-    try:
-        sections = json.loads(retrieve(f"filings/{tckr}/{form}/{middle}/sections.json"))
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "NoSuchKey":
-            return None
-        raise
+    body = retrieve_or_none(f"filings/{tckr}/{form}/{middle}/sections.json")
+    if body is None:
+        return None
+    sections = json.loads(body)
     return grep_sections(sections, pattern)

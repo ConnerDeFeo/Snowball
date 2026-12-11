@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as FormulasService from '../services/FormulasService'
-import { ApiError } from '../services/API'
+import { errorMessage } from '../services/API'
 import type { Formula, FormulaBody } from '../services/types/FormulasTypes'
 
 // A company's saved custom metrics.
@@ -14,7 +14,7 @@ export function useFormulas(tckr: string) {
       setData({ key: tckr, formulas: await FormulasService.getFormulas(tckr) })
       setError(null)
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : 'Failed to load custom metrics')
+      setError(errorMessage(err, 'Failed to load custom metrics'))
     }
   }, [tckr])
 

@@ -4,10 +4,8 @@ import logging
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from botocore.exceptions import ClientError
-
 from japan.edinet import list_day
-from utils.s3 import retrieve, store
+from utils.s3 import retrieve_or_none, store
 
 logger = logging.getLogger(__name__)
 
@@ -24,12 +22,8 @@ def today() -> date:
 
 
 def load() -> dict | None:
-    try:
-        return json.loads(retrieve(KEY))
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "NoSuchKey":
-            return None
-        raise
+    body = retrieve_or_none(KEY)
+    return json.loads(body) if body is not None else None
 
 
 def save(index: dict) -> None:

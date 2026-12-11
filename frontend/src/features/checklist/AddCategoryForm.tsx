@@ -3,7 +3,7 @@ import Button from '../../shared/Button'
 import Spinner from '../../shared/Spinner'
 import TextInput from '../../shared/TextInput'
 import * as ChecklistService from '../../services/ChecklistService'
-import { ApiError } from '../../services/API'
+import { errorMessage } from '../../services/API'
 import { useToast } from '../../hooks/useToast'
 
 interface AddCategoryFormProps {
@@ -23,7 +23,7 @@ function AddCategoryForm({ nextOrder, onCreated }: AddCategoryFormProps) {
       setName('')
       onCreated(id)
     } catch (err) {
-      showToast({ kind: 'error', message: err instanceof ApiError ? err.detail : 'Failed to create category' })
+      showToast({ kind: 'error', message: errorMessage(err, 'Failed to create category') })
     } finally {
       setBusy(false)
     }

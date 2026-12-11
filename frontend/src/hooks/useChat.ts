@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as ReviewService from '../services/ReviewService'
-import { ApiError } from '../services/API'
+import { errorMessage } from '../services/API'
 import { reviewSessionKey } from '../constants/storageKeys'
 import { REVIEW_PATH } from '../constants/chat'
 import type { ChatEffort, ChatModel } from '../constants/chatModels'
@@ -17,10 +17,7 @@ export interface ChatMessage {
   isError?: boolean
 }
 
-export interface ToolCall {
-  tool: string
-  args: Record<string, unknown>
-}
+export type ToolCall = Omit<Extract<ChatPart, { kind: 'tool' }>, 'kind'>
 
 interface UseChatOptions {
   tckr: string
@@ -101,7 +98,7 @@ export function useChat({ tckr, model, effort, reviewPath = REVIEW_PATH }: UseCh
           commit('', { role: 'assistant', text: 'Stopped.', isError: true })
         }
       } catch (err) {
-        const detail = err instanceof ApiError ? err.detail : 'Failed to reach the review agent'
+        const detail = errorMessage(err, 'Failed to reach the review agent')
         commit('', { role: 'assistant', text: detail, isError: true })
       } finally {
         setBusy(false)

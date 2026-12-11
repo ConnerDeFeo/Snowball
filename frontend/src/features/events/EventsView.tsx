@@ -1,50 +1,39 @@
-import EmptyState from '../../shared/EmptyState'
-import Spinner from '../../shared/Spinner'
-import EventList from './EventList'
-import EventDocument from './EventDocument'
+import LoadState from '../../shared/LoadState'
+import FilingList from '../../shared/FilingList'
+import FilingDocument from '../../shared/FilingDocument'
+import { getEvent } from '../../services/EventsService'
+import { itemLabel } from '../../constants/eightKItems'
 import type { DocSelection } from '../../hooks/useDocSelection'
+import type { TickerData } from '../../hooks/useTickerData'
 import type { EventMeta } from '../../services/types/EventsTypes'
 
 interface EventsViewProps {
   tckr: string
   selection: DocSelection
-  events: EventMeta[]
-  loading: boolean
-  error: string | null
-  onRetry: () => void
+  list: TickerData<EventMeta>
   fetching: boolean
 }
 
-function EventsView({ tckr, selection, events, loading, error, onRetry, fetching }: EventsViewProps) {
-  if (loading && events.length === 0) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-secondary-ice" />
-  }
-  if (error) {
-    return (
-      <EmptyState
-        title="Couldn't load events"
-        description={error}
-        action={
-          <button onClick={onRetry} className="text-sm font-semibold text-secondary-deep underline">
-            Retry
-          </button>
-        }
-      />
-    )
-  }
-  if (events.length === 0) {
-    return (
-      <EmptyState
-        title="No events yet"
-        description="Fetch filings to see 8-Ks here."
-        action={fetching && <span className="flex items-center gap-2 text-sm text-slate-500"><Spinner /> Fetching filings…</span>}
-      />
-    )
-  }
+function itemTags(event: EventMeta) {
+  return event.items.map((item) => (
+    <span key={item} className="rounded-full bg-secondary-ice px-2 py-0.5 text-xs text-secondary-deep">
+      {itemLabel(item)}
+    </span>
+  ))
+}
 
-  const selected = events.find((e) => e.id === selection.selectedId)
-  if (selected) return <EventDocument tckr={tckr} event={selected} selection={selection} />
-  return <EventList events={events} onSelect={selection.open} />
+function EventsView({ tckr, selection, list, fetching }: EventsViewProps) {
+  const selected = list.data.find((e) => e.id === selection.selectedId)
+
+  return (
+    <LoadState list={list} fetching={fetching} errorTitle="Couldn't load events" emptyTitle="No events yet" emptyText="Fetch filings to see 8-Ks here.">
+      {() => selected ? (
+        <FilingDocument tckr={tckr} id={selected.id} title={`8-K · ${selected.filing_date}`} load={getEvent} selection={selection} emptyText="This event has no text." errorText="Failed to load event" />
+      ) : (
+        <FilingList filings={list.data} onSelect={selection.open} renderTags={itemTags} />
+      )}
+    </LoadState>
+  )
 }
 
 export default EventsView

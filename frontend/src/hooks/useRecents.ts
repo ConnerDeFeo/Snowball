@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as CompanyService from '../services/CompanyService'
-import { ApiError } from '../services/API'
 import { JAPAN_RECENTS_KEY, RECENTS_KEY } from '../constants/storageKeys'
 import { DEFAULT_MARKET } from '../constants/markets'
 import type { Market } from '../constants/markets'
@@ -22,6 +21,13 @@ function writeLocalRecents(market: Market, recents: RecentCompany[]) {
   localStorage.setItem(LOCAL_KEYS[market], JSON.stringify(recents.slice(0, MAX_RECENTS)))
 }
 
+// The sidebar and Home both want the list, so requests made at the same time share one call.
+let pending: Promise<RecentCompany[]> | null = null
+function fetchCompanies(): Promise<RecentCompany[]> {
+  pending ??= CompanyService.getCompanies().finally(() => { pending = null })
+  return pending
+}
+
 // The company opened most recently in this browser, if any.
 export function lastCompany(): RecentCompany | undefined {
   return readLocalRecents()[0]
@@ -39,14 +45,9 @@ export function useRecents(market: Market = DEFAULT_MARKET) {
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const companies = await CompanyService.getCompanies()
-      setRecents(companies)
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
-        setRecents(readLocalRecents())
-      } else {
-        setRecents(readLocalRecents())
-      }
+      setRecents(await fetchCompanies())
+    } catch {
+      setRecents(readLocalRecents())
     } finally {
       setLoading(false)
     }

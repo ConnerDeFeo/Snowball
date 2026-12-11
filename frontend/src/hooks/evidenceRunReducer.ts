@@ -11,6 +11,11 @@ export type RunState =
   | { phase: 'done' }
   | { phase: 'error'; detail: string }
 
+// Filings are downloading or the checklist is running.
+export function isRunActive(state: RunState): state is Extract<RunState, { phase: 'fetching-docs' | 'running' }> {
+  return state.phase === 'fetching-docs' || state.phase === 'running'
+}
+
 export type RunAction =
   | { type: 'reset' }
   | { type: 'docs-start'; total: number; counts: Record<string, number> }

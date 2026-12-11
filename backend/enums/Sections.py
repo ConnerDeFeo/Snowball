@@ -46,15 +46,3 @@ def section_from_form(form: str, section: str) -> Section:
     if form == FormType.TEN_K.value:
         return TenKSection(section)
     return TenQSection(section)
-
-# Form-qualified key used as the rubric_directions DynamoDB table's location
-# SK / META location string, e.g. "10-K#part_i_item_1". Disambiguates
-# TenKSection/TenQSection, which otherwise share string values.
-def section_location_key(section: Section) -> str:
-    form = FormType.TEN_K.value if isinstance(section, TenKSection) else FormType.TEN_Q.value
-    return f"{form}#{section.value}"
-
-# Inverse of section_location_key.
-def section_from_location_key(key: str) -> Section:
-    form, section = key.split("#", 1)
-    return section_from_form(form, section)

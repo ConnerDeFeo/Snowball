@@ -1,26 +1,24 @@
-import type { useFinancialsSelection } from '../../hooks/useFinancialsSelection'
 import EmptyState from '../../shared/EmptyState'
-import Select from '../../shared/Select'
+import RetryButton from '../../shared/RetryButton'
 import Spinner from '../../shared/Spinner'
-import Tabs from '../../shared/Tabs'
+import StatementControls from '../financials/StatementControls'
 import StatementTable from '../financials/StatementTable'
+import { findFiling } from '../financials/filingId'
 import { mergeAnnual } from '../financials/mergeAnnual'
-import { JAPAN_ANNUAL_FORM, JAPAN_FINANCIALS_MODES, STATEMENTS } from '../../constants/statements'
+import { JAPAN_ANNUAL_FORM, JAPAN_FINANCIALS_MODES } from '../../constants/statements'
+import type { useFinancialsSelection } from '../../hooks/useFinancialsSelection'
+import type { TickerData } from '../../hooks/useTickerData'
 import type { FilingStatements } from '../../services/types/FinancialsTypes'
 
 interface JapanFinancialsViewProps {
-  filings: FilingStatements[]
-  loading: boolean
-  error: string | null
-  onRetry: () => void
+  list: TickerData<FilingStatements>
   selection: ReturnType<typeof useFinancialsSelection>
 }
 
-const filingId = (f: FilingStatements) => `${f.form}-${f.year}`
-
 // Yearly and single-report statements for a Japanese company.
-function JapanFinancialsView({ filings, loading, error, onRetry, selection }: JapanFinancialsViewProps) {
-  const { selectedId, setSelectedId, statementKey, setStatementKey, mode, setMode } = selection
+function JapanFinancialsView({ list, selection }: JapanFinancialsViewProps) {
+  const { selectedId, statementKey, mode } = selection
+  const { data: filings, loading, error, refresh } = list
 
   if (loading) {
     return (
@@ -34,36 +32,18 @@ function JapanFinancialsView({ filings, loading, error, onRetry, selection }: Ja
       <EmptyState
         title="Couldn't load financial statements"
         description={error ?? 'No filings found.'}
-        action={
-          <button onClick={onRetry} className="text-sm font-semibold text-secondary-deep underline">
-            Retry
-          </button>
-        }
+        action={<RetryButton onClick={refresh} />}
       />
     )
   }
 
-  const filing = filings.find((f) => filingId(f) === selectedId) ?? filings[0]
+  const filing = findFiling(filings, selectedId)
   const statement =
     mode === 'single' ? filing.statements[statementKey] : mergeAnnual(filings, statementKey, JAPAN_ANNUAL_FORM)
 
   return (
     <>
-      <div className="mb-4 flex justify-center">
-        <Tabs options={JAPAN_FINANCIALS_MODES} value={mode} onChange={setMode} />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs options={STATEMENTS} value={statementKey} onChange={setStatementKey} />
-        {mode === 'single' && (
-          <div className="w-56">
-            <Select
-              value={filingId(filing)}
-              onChange={setSelectedId}
-              options={filings.map((f) => ({ value: filingId(f), label: `${f.form} ${f.year}` }))}
-            />
-          </div>
-        )}
-      </div>
+      <StatementControls modes={JAPAN_FINANCIALS_MODES} selection={selection} filings={filings} filing={filing} />
       <div className="mt-4">
         {statement ? <StatementTable statement={statement} /> : <p className="text-sm text-slate-500">No data.</p>}
       </div>

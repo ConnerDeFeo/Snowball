@@ -3,24 +3,21 @@ import Button from '../../../../shared/Button'
 import StatementTable from '../../StatementTable'
 import FormulaEditor from './FormulaEditor'
 import { evaluateMetrics } from './evaluateMetrics'
-import { mergedStatements } from './mergedStatements'
+import type { MergedStatements } from './mergedStatements'
 import type { useFormulas } from '../../../../hooks/useFormulas'
 import type { Formula, FormulaBody } from '../../../../services/types/FormulasTypes'
-import type { FilingStatements } from '../../../../services/types/FinancialsTypes'
 
 interface CustomMetricsProps {
   formulas: ReturnType<typeof useFormulas>
-  filings: FilingStatements[]
-  mode: 'annual' | 'quarterly'
+  statements: MergedStatements
 }
 
 // 'new' is the editor for a new metric; a Formula is the editor for that one.
 type Editing = 'new' | Formula | null
 
-function CustomMetrics({ formulas: saved, filings, mode }: CustomMetricsProps) {
+function CustomMetrics({ formulas: saved, statements }: CustomMetricsProps) {
   const { formulas, error, save, remove } = saved
   const [editing, setEditing] = useState<Editing>(null)
-  const statements = useMemo(() => mergedStatements(filings, mode), [filings, mode])
   const metrics = useMemo(() => evaluateMetrics(statements, formulas), [statements, formulas])
 
   async function saveMetric(body: FormulaBody) {

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import EvidenceItemView from './EvidenceItemView'
-import { filingCount } from './evidenceStats'
-import { displaySection } from '../../constants/categories'
+import { displaySection, questionScope } from '../../constants/categories'
 import type { Section } from '../../enums/Sections'
 import type { EvidenceQuestion } from '../../services/types/EvidenceTypes'
 
@@ -13,7 +12,7 @@ interface QuestionRowProps {
 
 function QuestionRow({ question, disabled, onRun }: QuestionRowProps) {
   const [open, setOpen] = useState(false)
-  const filings = filingCount(question)
+  const filings = question.evidence.length
 
   return (
     <li className="group rounded-lg border border-secondary-ice">
@@ -25,7 +24,7 @@ function QuestionRow({ question, disabled, onRun }: QuestionRowProps) {
             <span className="ml-2 text-xs text-slate-400">
               {filings === 0 ? 'no evidence yet' : `${filings} filing${filings === 1 ? '' : 's'}`}
               {` · ${question.form} · ${displaySection(question.section as Section)}`}
-              {question.latest_only ? ' · latest only' : ` · ${question.years_back} yr${question.years_back === 1 ? '' : 's'}`}
+              {` · ${questionScope(question, 'latest only')}`}
             </span>
           </span>
         </button>

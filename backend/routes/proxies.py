@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from enums.FormType import FormType
-from events.read_events import list_metas, read_file
+from filings.read_events import list_metas, read_file
 
 router = APIRouter()
 

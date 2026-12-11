@@ -1,4 +1,5 @@
 from utils.aws_clients import dynamo_client
+from utils.dynamo.paginate import collect
 
 TABLE_NAME = "snowball_companies"
 client = dynamo_client()
@@ -39,11 +40,4 @@ def mark_graded(tckr: str, last_graded_at: str) -> None:
     )
 
 def scan_all() -> list[dict]:
-    items = []
-    kwargs = {}
-    while True:
-        response = table.scan(**kwargs)
-        items.extend(response.get("Items", []))
-        if "LastEvaluatedKey" not in response:
-            return items
-        kwargs["ExclusiveStartKey"] = response["LastEvaluatedKey"]
+    return collect(table.scan)

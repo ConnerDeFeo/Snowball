@@ -1,18 +1,19 @@
-from typing import Awaitable, Callable, Optional
+from typing import Optional
 
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 
 from filings.grep_filing import grep_sections
 from japan import read
-from tools.stream_agent import stream_agent
+from tools.stream_agent import TOOL_LOG_NOTE, stream_agent
 from utils.chat_model import DEFAULT_EFFORT, DEFAULT_MODEL, chat_model
+from utils.sse import ProgressFn
 
 
 async def run_japan_agent(
     code: str, manifest_text: str, user_text: str,
     history: Optional[list[dict]] = None,
-    on_progress: Optional[Callable[[dict], Awaitable[None]]] = None,
+    on_progress: Optional[ProgressFn] = None,
     model: str = DEFAULT_MODEL, effort: str = DEFAULT_EFFORT,
 ) -> tuple[str, list[dict]]:
 
@@ -44,10 +45,7 @@ async def run_japan_agent(
             "section mentions something, call grep_filing_tool, then read_section on the section it "
             "points to. Cite the report, period and section you relied on. Amounts are in yen unless "
             "the text says otherwise. Say so if the filings don't answer the question. "
-            "Earlier assistant turns end with a [Tools used this turn] log. That log is only a short digest "
-            "of each result. You saw the full results when you wrote that answer, so quotes and figures in "
-            "your earlier answers are verified. Re-call a tool only to read new material, or if the user "
-            "disputes a specific claim."
+            f"{TOOL_LOG_NOTE}"
         ),
     )
     return await stream_agent(agent, user_text, history, on_progress)

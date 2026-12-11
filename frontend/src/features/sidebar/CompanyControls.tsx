@@ -3,6 +3,7 @@ import ViewNav from './ViewNav'
 import CompanyActions from '../company/CompanyActions'
 import Button from '../../shared/Button'
 import ProgressBar from '../../shared/ProgressBar'
+import { isRunActive } from '../../hooks/evidenceRunReducer'
 import type { RunState } from '../../hooks/evidenceRunReducer'
 import type { CompanyView } from '../../constants/companyViews'
 import type { EvidenceCategory } from '../../services/types/EvidenceTypes'
@@ -25,13 +26,16 @@ interface CompanyControlsProps {
 }
 
 function CompanyControls(p: CompanyControlsProps) {
+  const { runState } = p
+  const active = isRunActive(runState)
+
   return (
     <section className="flex flex-col gap-3 pr-4">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-slate-800">{p.tckr}</h1>
-        {p.runState.phase === 'fetching-docs' || p.runState.phase === 'running' ? (
-          <div className="w-28" title={`${p.runState.completed}/${p.runState.total}`}>
-            <ProgressBar completed={p.runState.completed} total={p.runState.total} />
+        {active ? (
+          <div className="w-28" title={`${runState.completed}/${runState.total}`}>
+            <ProgressBar completed={runState.completed} total={runState.total} />
           </div>
         ) : (
           <Button variant="ghost" size="xs" onClick={p.onFetchFilings}>
@@ -42,7 +46,7 @@ function CompanyControls(p: CompanyControlsProps) {
       <LoadEarlier
         yearsLoaded={p.yearsLoaded}
         noEarlier={p.noEarlier}
-        busy={p.runState.phase === 'fetching-docs' || p.runState.phase === 'running'}
+        busy={active}
         onLoad={p.onLoadYear}
       />
       <ViewNav
@@ -54,7 +58,7 @@ function CompanyControls(p: CompanyControlsProps) {
         onSelectCategory={p.onSelectCategory}
         checklistFooter={
           <CompanyActions
-            active={p.runState.phase === 'fetching-docs' || p.runState.phase === 'running'}
+            active={active}
             onRun={p.onRunChecklist}
             onCancel={p.onCancelRun}
           />

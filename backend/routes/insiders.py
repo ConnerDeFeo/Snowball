@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from document_retrieval.store_insider import FOLDER
-from events.read_events import list_metas, read_file
+from filings.read_events import list_metas, read_file
 
 router = APIRouter()
 

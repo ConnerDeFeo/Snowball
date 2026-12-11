@@ -1,4 +1,4 @@
-from events.read_events import list_events, read_event
+from filings.read_events import list_events, read_event
 
 # Standard SEC 8-K item titles, keyed by item number.
 ITEM_TITLES = {

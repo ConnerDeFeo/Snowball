@@ -1,9 +1,7 @@
 import re
 
-from botocore.exceptions import ClientError
-
 from filings.grep_filing import CONTEXT_CHARS, MAX_HITS
-from utils.s3 import retrieve
+from utils.s3 import retrieve_or_none
 
 READ_CHARS = 8000
 LEAD_IN_CHARS = 1000
@@ -12,12 +10,8 @@ LEAD_IN_CHARS = 1000
 # Key layout: filings/{tckr}/DEF 14A/{filing_date}_{accession}/proxy.txt
 # Returns None if that proxy isn't cached.
 def _load(tckr: str, proxy_id: str) -> str | None:
-    try:
-        return retrieve(f"filings/{tckr}/DEF 14A/{proxy_id}/proxy.txt").decode("utf-8")
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "NoSuchKey":
-            return None
-        raise
+    body = retrieve_or_none(f"filings/{tckr}/DEF 14A/{proxy_id}/proxy.txt")
+    return body.decode("utf-8") if body is not None else None
 
 
 # A proxy has no sections, so each hit is labeled with its character offset (for read_proxy).

@@ -13,6 +13,11 @@ export class ApiError extends Error {
   }
 }
 
+// The backend's reason for a failed request, or `fallback` for anything else.
+export function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError ? err.detail : fallback
+}
+
 interface FastApiValidationItem {
   msg?: string
 }

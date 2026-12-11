@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as EvidenceService from '../services/EvidenceService'
-import { ApiError } from '../services/API'
+import { errorMessage } from '../services/API'
 import type { EvidenceCategory } from '../services/types/EvidenceTypes'
 
 // Stored evidence for the whole checklist (no Bedrock call on the backend).
@@ -16,7 +16,7 @@ export function useEvidence(tckr: string) {
       setServerEvidence(await EvidenceService.getEvidence(tckr))
     } catch (err) {
       setServerEvidence([])
-      setError(err instanceof ApiError ? err.detail : 'Failed to load evidence')
+      setError(errorMessage(err, 'Failed to load evidence'))
     } finally {
       setLoading(false)
     }

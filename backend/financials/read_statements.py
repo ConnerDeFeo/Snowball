@@ -3,7 +3,7 @@ import json
 from document_retrieval.financial_statements import PERIOD_COLUMN
 from enums.FormType import FormType
 from evidence.plan_work import sort_key
-from utils.s3 import list_keys, retrieve
+from utils.s3 import list_keys, retrieve_many
 
 FILE_NAME = "statements.json"
 
@@ -28,18 +28,16 @@ def _period_end(statements: dict) -> str:
 
 
 def read_statements(tckr: str) -> list[dict]:
-    filings = []
+    found = []
     for form in (FormType.TEN_K.value, FormType.TEN_Q.value):
         prefix = f"filings/{tckr}/{form}/"
         for key in list_keys(prefix):
             parsed = _parse(key, prefix)
-            if parsed is None:
-                continue
-            year, quarter = parsed
-            filings.append({
-                "form": form, "year": year, "quarter": quarter,
-                "statements": json.loads(retrieve(key)),
-            })
+            if parsed is not None:
+                found.append((key, {"form": form, "year": parsed[0], "quarter": parsed[1]}))
+
+    bodies = retrieve_many([key for key, _ in found])
+    filings = [{**filing, "statements": json.loads(body)} for (_, filing), body in zip(found, bodies)]
     # Newest first by period end (a 10-K can fall before or after that year's 10-Qs);
     # filings without statements fall back to year/quarter order.
     filings.sort(key=lambda f: (_period_end(f["statements"]), sort_key(f["year"], f["quarter"])), reverse=True)
