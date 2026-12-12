@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import StreamingText from './StreamingText'
 import ToolCallChip from './ToolCallChip'
 import type { ChatMessage as ChatMessageType, ChatPart } from '../../../../hooks/useChat'
@@ -58,4 +59,4 @@ function ChatMessage({ role, text, parts, isError, streaming }: ChatMessageProps
   )
 }
 
-export default ChatMessage
+export default memo(ChatMessage)

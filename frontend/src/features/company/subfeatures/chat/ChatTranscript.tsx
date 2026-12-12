@@ -62,7 +62,9 @@ function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscrip
     <div {...scrollMemory} className="flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4">
         {messages.map((m, i) => (
-          <ChatMessage key={i} {...m} />
+          <div key={i} className="[contain-intrinsic-size:auto_200px] [content-visibility:auto]">
+            <ChatMessage {...m} />
+          </div>
         ))}
         {busy && live.length > 0 && <ChatMessage role="assistant" text="" parts={live} streaming />}
         {waiting && fetchingYears && (

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useState } from 'react'
 import type { useChatDraft } from '../../../../hooks/useChatDraft'
 import ModelPicker from './ModelPicker'
 import Button from '../../../../shared/Button'
@@ -19,21 +19,18 @@ interface ChatComposerProps {
 }
 
 function ChatComposer({ busy, draft, onSend, onStop, inputRef, model, onModelChange, effort, onEffortChange, onNewChat }: ChatComposerProps) {
-  const { text, setText } = draft
+  const [text, setText] = useState(draft.get)
 
-  // Auto-grow the textarea up to a cap.
-  useEffect(() => {
-    const el = inputRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
-  }, [text, inputRef])
+  function update(value: string) {
+    draft.set(value)
+    setText(value)
+  }
 
   function submit() {
     const trimmed = text.trim()
     if (!trimmed || busy) return
     onSend(trimmed)
-    setText('')
+    update('')
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -50,11 +47,11 @@ function ChatComposer({ busy, draft, onSend, onStop, inputRef, model, onModelCha
           <textarea
             ref={inputRef}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => update(e.target.value)}
             onKeyDown={handleKeyDown}
             rows={1}
             placeholder="Ask Snowball…  ( / to focus )"
-            className="max-h-40 flex-1 resize-none bg-transparent py-1 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="field-sizing-content max-h-40 flex-1 resize-none bg-transparent py-1 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
           <button
             onClick={busy ? onStop : submit}

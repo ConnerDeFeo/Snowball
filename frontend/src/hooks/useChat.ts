@@ -33,9 +33,24 @@ export function useChat({ tckr, model, effort, reviewPath = REVIEW_PATH }: UseCh
   const [busy, setBusy] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
+  const frameRef = useRef(0) // pending rAF for a coalesced token update
+
+  // Immediate update; also cancels any pending coalesced one so it can't overwrite this.
   const updateLive = useCallback((next: ChatPart[]) => {
+    cancelAnimationFrame(frameRef.current)
+    frameRef.current = 0
     liveRef.current = next
     setLive(next)
+  }, [])
+
+  // Token updates: liveRef is current right away, but React renders at most once per frame.
+  const updateLiveSoon = useCallback((next: ChatPart[]) => {
+    liveRef.current = next
+    if (frameRef.current) return
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0
+      setLive(liveRef.current)
+    })
   }, [])
 
   useEffect(() => {
@@ -79,7 +94,7 @@ export function useChat({ tckr, model, effort, reviewPath = REVIEW_PATH }: UseCh
           if (frame.type === 'token') {
             const parts = liveRef.current
             const last = parts[parts.length - 1]
-            updateLive(
+            updateLiveSoon(
               last?.kind === 'text'
                 ? [...parts.slice(0, -1), { kind: 'text', text: last.text + frame.text }]
                 : [...parts, { kind: 'text', text: frame.text }],
@@ -104,7 +119,7 @@ export function useChat({ tckr, model, effort, reviewPath = REVIEW_PATH }: UseCh
         setBusy(false)
       }
     },
-    [tckr, model, effort, reviewPath, updateLive],
+    [tckr, model, effort, reviewPath, updateLive, updateLiveSoon],
   )
 
   const stop = useCallback(() => abortRef.current?.abort(), [])

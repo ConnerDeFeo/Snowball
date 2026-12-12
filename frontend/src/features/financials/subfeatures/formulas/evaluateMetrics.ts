@@ -1,6 +1,7 @@
 import { parseFormula } from './parseFormula'
 import { findRow } from './resolveRefs'
-import { DOLLAR_METRIC_UNIT, PERCENT_UNIT, PERIOD_COLUMN, STATEMENTS } from '../../../../constants/statements'
+import { statementsCurrency } from '../../currencyOf'
+import { PERCENT_UNIT, PERIOD_COLUMN, STATEMENTS } from '../../../../constants/statements'
 import type { MergedStatements } from './mergedStatements'
 import type { Formula } from '../../../../services/types/FormulasTypes'
 import type { Statement, StatementRow } from '../../../../services/types/FinancialsTypes'
@@ -23,7 +24,7 @@ function figure(statements: MergedStatements, formula: Formula, name: string, da
   return typeof value === 'number' ? value : null
 }
 
-function metricRow(statements: MergedStatements, formula: Formula, dates: string[]): StatementRow {
+function metricRow(statements: MergedStatements, formula: Formula, dates: string[], currency: string): StatementRow {
   const parsed = parseFormula(formula.expression)
   const values = dates.map((date) => {
     if ('error' in parsed) return null
@@ -34,7 +35,7 @@ function metricRow(statements: MergedStatements, formula: Formula, dates: string
     label: formula.format === 'percent' ? `${formula.name} (%)` : formula.name,
     level: 0,
     abstract: false,
-    unit: formula.format === 'usd' ? DOLLAR_METRIC_UNIT : formula.format === 'percent' ? PERCENT_UNIT : null,
+    unit: formula.format === 'usd' ? `${currency}-metric` : formula.format === 'percent' ? PERCENT_UNIT : null,
     values,
   }
 }
@@ -45,5 +46,6 @@ export function evaluateMetrics(statements: MergedStatements, formulas: Formula[
   if (!base || formulas.length === 0) return undefined
   const columns = base.columns.filter((c) => PERIOD_COLUMN.test(c))
   const dates = columns.map(dateOf)
-  return { columns, rows: formulas.map((formula) => metricRow(statements, formula, dates)) }
+  const currency = statementsCurrency(statements)
+  return { columns, rows: formulas.map((formula) => metricRow(statements, formula, dates, currency)) }
 }

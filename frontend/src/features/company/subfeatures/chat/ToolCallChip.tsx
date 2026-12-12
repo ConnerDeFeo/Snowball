@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { ToolCall } from '../../../../hooks/useChat'
 
 function ToolCallChip({ tool, args }: ToolCall) {
@@ -10,4 +11,4 @@ function ToolCallChip({ tool, args }: ToolCall) {
   )
 }
 
-export default ToolCallChip
+export default memo(ToolCallChip)

@@ -39,7 +39,9 @@ export const MILLION = 1_000_000
 export const MONEY_UNITS = ['usd', 'jpy']
 // Set on custom metrics, whose values get a symbol (statement rows don't).
 export const PERCENT_UNIT = 'percent'
-export const DOLLAR_METRIC_UNIT = 'usd-metric'
+export const MONEY_METRIC_SYMBOLS: Record<string, string> = { 'usd-metric': '$', 'jpy-metric': '¥' }
+export const CURRENCY_NAMES: Record<string, string> = { usd: 'Dollars', jpy: 'Yen' }
+export const DEFAULT_CURRENCY = 'usd'
 
 // Japanese companies file annual and half-year reports; no quarterly view.
 export const JAPAN_FINANCIALS_MODES = FINANCIALS_MODES.filter((m) => m.value !== 'quarterly')

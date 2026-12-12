@@ -5,7 +5,9 @@ import TextInput from '../../../../shared/TextInput'
 import FormulaInput from './FormulaInput'
 import { parseFormula } from './parseFormula'
 import { resolveRefs } from './resolveRefs'
-import { FORMULA_FORMATS } from '../../../../constants/formulas'
+import { statementsCurrency } from '../../currencyOf'
+import { formulaFormats } from '../../../../constants/formulas'
+import { CURRENCY_NAMES } from '../../../../constants/statements'
 import type { MergedStatements } from './mergedStatements'
 import type { Formula, FormulaBody, FormulaFormat, RowRef } from '../../../../services/types/FormulasTypes'
 
@@ -52,7 +54,7 @@ function FormulaEditor({ statements, initial, onSave, onCancel }: FormulaEditorP
           <FormulaInput value={expression} onChange={setExpression} onPick={rememberRow} statements={statements} />
         </div>
         <div className="w-44 shrink-0">
-          <Select value={format} onChange={(v) => setFormat(v as FormulaFormat)} options={FORMULA_FORMATS} />
+          <Select value={format} onChange={(v) => setFormat(v as FormulaFormat)} options={formulaFormats(CURRENCY_NAMES[statementsCurrency(statements)])} />
         </div>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}

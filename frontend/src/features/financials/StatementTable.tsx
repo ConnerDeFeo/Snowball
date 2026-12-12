@@ -1,6 +1,6 @@
+import { currencyOf } from './currencyOf'
 import { formatValue } from './formatValue'
 import { periodColumns } from './periodColumns'
-import { MONEY_UNITS } from '../../constants/statements'
 import type { Statement } from '../../services/types/FinancialsTypes'
 
 interface StatementTableProps {
@@ -11,8 +11,7 @@ const INDENT_REM = 1
 
 function StatementTable({ statement: raw }: StatementTableProps) {
   const statement = periodColumns(raw)
-  const unit = statement.rows.find((r) => MONEY_UNITS.includes((r.unit ?? '').toLowerCase()))?.unit
-  const currency = (unit ?? 'USD').toUpperCase()
+  const currency = currencyOf(statement.rows).toUpperCase()
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">

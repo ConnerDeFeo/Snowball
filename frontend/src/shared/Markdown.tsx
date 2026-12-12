@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -26,4 +27,4 @@ function Markdown({ children }: { children: string }) {
   )
 }
 
-export default Markdown
+export default memo(Markdown)

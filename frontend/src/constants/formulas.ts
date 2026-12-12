@@ -1,10 +1,13 @@
 import type { FormulaFormat } from '../services/types/FormulasTypes'
 
-export const FORMULA_FORMATS: { value: FormulaFormat; label: string }[] = [
-  { value: 'ratio', label: 'Number' },
-  { value: 'percent', label: 'Percent' },
-  { value: 'usd', label: 'Dollars (Millions)' },
-]
+// The 'usd' format means "money" and is stored that way; its label names the company's currency.
+export function formulaFormats(currencyName: string): { value: FormulaFormat; label: string }[] {
+  return [
+    { value: 'ratio', label: 'Number' },
+    { value: 'percent', label: 'Percent' },
+    { value: 'usd', label: `${currencyName} (Millions)` },
+  ]
+}
 
 // Suggestions start once this much of a row name is typed, and the list is capped.
 export const MIN_QUERY_LENGTH = 2
