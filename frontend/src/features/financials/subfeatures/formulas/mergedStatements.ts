@@ -6,11 +6,10 @@ import type { FilingStatements, Statement, StatementKey } from '../../../../serv
 export type MergedStatements = Partial<Record<StatementKey, Statement>>
 
 // All three statements merged across filings, the way the Yearly or Quarterly tab shows them.
-export function mergedStatements(filings: FilingStatements[], mode: 'annual' | 'quarterly'): MergedStatements {
-  const merge = mode === 'annual' ? mergeAnnual : mergeQuarterly
+export function mergedStatements(filings: FilingStatements[], mode: 'annual' | 'quarterly', annualForm = '10-K'): MergedStatements {
   const result: MergedStatements = {}
   for (const { value } of STATEMENTS) {
-    const statement = merge(filings, value)
+    const statement = mode === 'annual' ? mergeAnnual(filings, value, annualForm) : mergeQuarterly(filings, value)
     if (statement) result[value] = statement
   }
   return result

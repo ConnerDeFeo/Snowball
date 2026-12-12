@@ -12,6 +12,7 @@ import { useScrollMemory } from '../hooks/useScrollMemory'
 import { useChatPanel } from '../hooks/useChatPanel'
 import { useTickerData } from '../hooks/useTickerData'
 import { useFinancialsSelection } from '../hooks/useFinancialsSelection'
+import { useFormulas } from '../hooks/useFormulas'
 import { recordRecent } from '../hooks/useRecents'
 
 // A Japanese company: chat and financials only, both from EDINET filings.
@@ -22,6 +23,7 @@ function Japan() {
   const chatPanel = useChatPanel({ tckr: code, view, setView, reviewPath: JAPAN_REVIEW_PATH })
   const financialsSelection = useFinancialsSelection()
   const financials = useTickerData(code, getJapanFinancials, 'Failed to load financial statements')
+  const formulas = useFormulas(code)
 
   useEffect(() => {
     if (code) recordRecent(code, 'jp')
@@ -39,7 +41,7 @@ function Japan() {
       {view === 'chat' && <ChatView panel={chatPanel} />}
       {view === 'financials' && (
         <div {...scrollMemory} className="h-full overflow-y-auto p-6">
-          <JapanFinancialsView list={financials} selection={financialsSelection} />
+          <JapanFinancialsView list={financials} selection={financialsSelection} formulas={formulas} />
         </div>
       )}
     </AppShell>
