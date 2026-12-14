@@ -17,7 +17,7 @@ from tools.stream_agent import TOOL_LOG_NOTE, stream_agent
 from utils.chat_model import DEFAULT_EFFORT, DEFAULT_MODEL, chat_model
 from utils.sse import ProgressFn
 
-# A single fetch_filings call may load at most this many years (matches the default window).
+# A single fetch_filings call may load at most this many years.
 MAX_FETCH_YEARS = DEFAULT_YEARS_BACK
 
 async def run_agent(
