@@ -69,7 +69,7 @@ function FormulaInput({ value, onChange, onPick, statements }: FormulaInputProps
         onBlur={() => setOpen(false)}
         placeholder="Formula: start typing a row name, e.g. revenue"
       />
-      {matches.length > 0 && <RowSuggestions options={matches} active={active} onPick={pick} />}
+      {matches.length > 0 && <RowSuggestions options={matches} active={active} onPick={pick} anchor={input} />}
     </div>
   )
 }

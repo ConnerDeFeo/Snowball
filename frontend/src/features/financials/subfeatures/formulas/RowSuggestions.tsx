@@ -1,14 +1,19 @@
+import { createPortal } from 'react-dom'
+import { useBoxAbove } from './useBoxAbove'
 import type { RowOption } from './rowOptions'
 
 interface RowSuggestionsProps {
   options: RowOption[]
   active: number
   onPick: (option: RowOption) => void
+  // The list opens above this element.
+  anchor: React.RefObject<HTMLElement | null>
 }
 
-function RowSuggestions({ options, active, onPick }: RowSuggestionsProps) {
-  return (
-    <ul className="mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-secondary-ice bg-white py-1 shadow-lg">
+function RowSuggestions({ options, active, onPick, anchor }: RowSuggestionsProps) {
+  const style = useBoxAbove(anchor)
+  return createPortal(
+    <ul style={style} className="fixed z-30 overflow-y-auto rounded-lg border border-secondary-ice bg-white py-1 shadow-lg">
       {options.map((option, i) => (
         <li
           key={option.key}
@@ -22,7 +27,8 @@ function RowSuggestions({ options, active, onPick }: RowSuggestionsProps) {
           {option.text}
         </li>
       ))}
-    </ul>
+    </ul>,
+    document.body,
   )
 }
 
