@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import Button from '../../../../shared/Button'
-import Modal from '../../../../shared/Modal'
 import StatementTable from '../../StatementTable'
 import FormulaEditor from './FormulaEditor'
 import MetricActions from './MetricActions'
@@ -27,28 +26,30 @@ function CustomMetrics({ formulas: saved, statements }: CustomMetricsProps) {
     setEditing(null)
   }
 
+  const editor = editing && (
+    <FormulaEditor
+      key={editing === 'new' ? 'new' : editing.id}
+      statements={statements}
+      initial={editing === 'new' ? undefined : editing}
+      onSave={saveMetric}
+      onCancel={() => setEditing(null)}
+    />
+  )
+
   return (
     <div className="mt-10">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Custom metrics</h2>
-        <Button onClick={() => setEditing('new')} variant="ghost" size="sm">Add metric</Button>
+        {!editing && <Button onClick={() => setEditing('new')} variant="ghost" size="sm">Add metric</Button>}
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      {editing && (
-        <Modal title={editing === 'new' ? 'Add metric' : 'Edit metric'} onClose={() => setEditing(null)}>
-          <FormulaEditor
-            key={editing === 'new' ? 'new' : editing.id}
-            statements={statements}
-            initial={editing === 'new' ? undefined : editing}
-            onSave={saveMetric}
-            onCancel={() => setEditing(null)}
-          />
-        </Modal>
-      )}
+      {!metrics && editing === 'new' && editor}
       {metrics && (
         <div className="mt-4">
           <StatementTable
             statement={metrics}
+            topRow={editing === 'new' && editor}
+            replaceRow={(i) => editing !== 'new' && editing?.id === formulas[i].id && editor}
             rowActions={(i) => <MetricActions onEdit={() => setEditing(formulas[i])} onDelete={() => remove(formulas[i].id)} />}
           />
         </div>

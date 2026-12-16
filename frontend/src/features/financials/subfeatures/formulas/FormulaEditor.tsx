@@ -58,7 +58,8 @@ function FormulaEditor({ statements, initial, onSave, onCancel }: FormulaEditorP
         </div>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <div className="flex gap-2">
+      {/* preventDefault stops the suggestions closing, which would move these mid-click. */}
+      <div className="flex gap-2" onMouseDown={(e) => e.preventDefault()}>
         <Button onClick={save} disabled={saving} size="sm">Save</Button>
         <Button onClick={onCancel} variant="ghost" size="sm">Cancel</Button>
       </div>

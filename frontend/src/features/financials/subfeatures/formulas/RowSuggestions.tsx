@@ -8,7 +8,7 @@ interface RowSuggestionsProps {
 
 function RowSuggestions({ options, active, onPick }: RowSuggestionsProps) {
   return (
-    <ul className="absolute bottom-full z-10 mb-1 max-h-72 w-full overflow-y-auto rounded-lg border border-secondary-ice bg-white py-1 shadow-lg">
+    <ul className="mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-secondary-ice bg-white py-1 shadow-lg">
       {options.map((option, i) => (
         <li
           key={option.key}

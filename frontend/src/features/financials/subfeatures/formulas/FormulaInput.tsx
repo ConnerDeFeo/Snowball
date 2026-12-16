@@ -59,7 +59,7 @@ function FormulaInput({ value, onChange, onPick, statements }: FormulaInputProps
   }
 
   return (
-    <div className="relative">
+    <div>
       <TextInput
         inputRef={input}
         value={value}
