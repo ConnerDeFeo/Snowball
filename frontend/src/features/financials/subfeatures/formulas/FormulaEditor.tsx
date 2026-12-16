@@ -27,8 +27,8 @@ function FormulaEditor({ statements, initial, onSave, onCancel }: FormulaEditorP
   const [saving, setSaving] = useState(false)
 
   // Remembers which row a picked name meant, since statements can share labels.
-  function rememberRow(ref: RowRef) {
-    setPicked((refs) => ({ ...refs, [ref.label]: ref }))
+  function rememberRow(name: string, ref: RowRef) {
+    setPicked((refs) => ({ ...refs, [name]: ref }))
   }
 
   async function save() {

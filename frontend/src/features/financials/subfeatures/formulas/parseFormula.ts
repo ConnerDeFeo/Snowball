@@ -28,7 +28,7 @@ function tokenize(text: string): Token[] | string {
 }
 
 // Turns "([A] - [B]) / [C]" into a function that works out one column's result.
-// Any missing figure, or dividing by zero, gives null (shown as blank).
+// A null from the lookup, or dividing by zero, gives null (shown as blank).
 export function parseFormula(text: string): Parsed {
   const result = tokenize(text)
   if (typeof result === 'string') return { error: result }

@@ -1,3 +1,4 @@
+import { rowNames } from './rowNames'
 import { STATEMENTS } from '../../../../constants/statements'
 import type { MergedStatements } from './mergedStatements'
 import type { RowRef } from '../../../../services/types/FormulasTypes'
@@ -14,7 +15,7 @@ export function findRow(statement: Statement, ref: RowRef): number {
 }
 
 // Points each [name] at a row. A row picked from the list (`known`) is kept;
-// any other name is matched to a row with that label, income statement first.
+// any other name is matched to the row called that, income statement first.
 export function resolveRefs(
   names: string[],
   known: Record<string, RowRef>,
@@ -27,7 +28,9 @@ export function resolveRefs(
       continue
     }
     for (const { value: statementKey } of STATEMENTS) {
-      const row = statements[statementKey]?.rows.find((r) => !r.abstract && r.label.toLowerCase() === name.toLowerCase())
+      const rows = statements[statementKey]?.rows ?? []
+      const names = rowNames(rows)
+      const row = rows.find((_, i) => names[i]?.toLowerCase() === name.toLowerCase())
       if (row) {
         refs[name] = { statement: statementKey, concept: row.concept ?? null, member: row.member ?? null, label: row.label }
         break

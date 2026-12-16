@@ -28,7 +28,10 @@ function metricRow(statements: MergedStatements, formula: Formula, dates: string
   const parsed = parseFormula(formula.expression)
   const values = dates.map((date) => {
     if ('error' in parsed) return null
-    const result = parsed.evaluate((name) => figure(statements, formula, name, date))
+    const figures = new Map(parsed.names.map((name) => [name, figure(statements, formula, name, date)]))
+    // A missing figure counts as 0, unless the column has none of them at all.
+    if (figures.size > 0 && [...figures.values()].every((v) => v === null)) return null
+    const result = parsed.evaluate((name) => figures.get(name) ?? 0)
     return result !== null && formula.format === 'percent' ? result * PERCENT : result
   })
   return {

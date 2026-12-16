@@ -9,7 +9,7 @@ import type { RowRef } from '../../../../services/types/FormulasTypes'
 interface FormulaInputProps {
   value: string
   onChange: (value: string) => void
-  onPick: (ref: RowRef) => void
+  onPick: (name: string, ref: RowRef) => void
   statements: MergedStatements
 }
 
@@ -40,10 +40,10 @@ function FormulaInput({ value, onChange, onPick, statements }: FormulaInputProps
 
   function pick(option: RowOption) {
     if (!found) return
-    const next = insertRow(value, found.start, cursor, option.ref.label)
+    const next = insertRow(value, found.start, cursor, option.name)
     nextCursor.current = next.cursor
     onChange(next.text)
-    onPick(option.ref)
+    onPick(option.name, option.ref)
     setCursor(next.cursor)
     setOpen(false)
   }
