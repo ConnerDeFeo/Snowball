@@ -1,46 +1,30 @@
 # Snowball — CLAUDE.md
 
 ## What this is
-Company-analysis system. It fetches public company documents (SEC filings) and
-answers an editable checklist of questions about them. The checklist is
-categories → questions; each question is answered by one agent that reads one 10-K/10-Q section
-and returns raw evidence (findings with verbatim snippets). Claude Haiku then
-writes one plain-text answer per question from that evidence. There is no grading
-or scoring step. A separate agent answers ad-hoc questions about the filings.
+Company-analysis system. It fetches public company documents (SEC filings), shows them in
+per-filing viewers, and runs a review agent that answers ad-hoc questions about them.
 It all runs as one Python backend.
 
 ## Architecture
 One FastAPI server in `backend/` (one container, published on :8080). It fetches
-documents, owns the checklist config, runs the checklist to produce evidence,
-and serves the review agent.
+documents, serves the filing viewers' data, and serves the review agent.
 
 The review agent is a generic LangChain question-asker over the filings.
-- **Input:** `POST /review/{tckr}` with `{start_year, end_year, user_text, session_id?, mentions?}`.
+- **Input:** `POST /review/{tckr}` with `{user_text, session_id?, mentions?, model?, effort?}`.
   `mentions` is a list of `{form, year, quarter?, section}`; each mentioned
   section's full text is injected into the prompt for that turn.
 - **Returns:** an SSE stream — `progress` frames for each tool call, then a
   `result` frame `{answer, session_id}`. Multi-turn history is kept per `session_id`.
-- **Tools:** `read_section` reads any cached 10-K/10-Q section from S3;
-  `get_evidence` reads stored checklist evidence for a question.
+- **Tools:** `read_section` reads any cached 10-K/10-Q section from S3; plus grep/proxy/8-K
+  readers and `fetch_filings` (see `tools/agent.py`).
 
 ### Backend layout
 - `document_retrieval/` — fetches public company documents; calls `utils/` to cache them to S3
-- `checklist/` — CRUD for categories, questions (config lives in DynamoDB, editable without a redeploy)
-- `evidence/` — runs the checklist: fetches sections, calls Claude (Anthropic SDK) per question, caches and reads back evidence
 - `tools/` — the review agent and its tools
 - `filings/` — reads of cached filings for the review agent
 - `context/` — builds the review agent's prompt context
-- `utils/` — shared helpers (S3, Dynamo wrappers, Anthropic LLM clients, SSE)
-- `routes/` — HTTP route handlers (`/checklist...`, `/evidence...`, `/documents`, `/companies`, `/review`)
-
-How a run works: a question targets one `form#section`. For each filing in the
-year window that has that section, its agent gets the section text plus the question text
-(the prompt), and returns findings. A question's `latest_only` flag restricts it to the
-most recent filing. Evidence is cached in DynamoDB keyed by question and its
-version, so editing a question invalidates only that question's evidence.
-Questions that read the same section share an Anthropic prompt cache.
-Answers (`evidence/answer.py`) are stored in the evidence table, keyed by a hash
-of the evidence they were written from; reads never generate them.
+- `utils/` — shared helpers (S3, Dynamo wrappers, chat model, SSE)
+- `routes/` — HTTP route handlers (`/documents`, `/companies`, `/review`, `/financials`, `/formulas`, ...)
 
 ### Front end rules
 
@@ -79,7 +63,7 @@ All frontend code lives in `src/` with the following structure:
 ## Infrastructure
 - **Region:** AWS us-east-2
 - **S3** — document / blob storage
-- **DynamoDB** — checklist config, evidence (cache + results), document status, company list, review sessions
+- **DynamoDB** — document status, company list, formulas, review sessions
 - **ECR** — container image registry (login + push scripts in `/scripts/`)
 - **Terraform** — all infra defined in `terraform/` at repo root. Edit the config
   only; never run `terraform apply` or `destroy` — I apply infra changes myself.

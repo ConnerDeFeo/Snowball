@@ -1,13 +1,11 @@
 # tools/agent.py
 import asyncio
-import json
 from typing import Optional
 
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 from constants.years import DEFAULT_YEARS_BACK, MIN_YEAR, current_year
 from document_retrieval.ensure_years import ensure_years
-from evidence.read_evidence import read_evidence
 from filings.eight_k import eight_k_list, read_8k as fetch_8k
 from filings.grep_filing import grep_filing
 from filings.manifest import filings_manifest
@@ -22,7 +20,7 @@ MAX_FETCH_YEARS = DEFAULT_YEARS_BACK
 
 async def run_agent(
     tckr:str, years_loaded:list[int],
-    mentions_text:str, filings_manifest_text:str, checklist_manifest_text:str, user_text:str,
+    mentions_text:str, filings_manifest_text:str, user_text:str,
     # Prior turns for this session, as plain {"role","content"} dicts. The
     # mentioned sections and manifests are re-injected into the system prompt
     # every request, so only user/assistant turns are kept. Each assistant turn ends
@@ -71,16 +69,6 @@ async def run_agent(
         return result if result is not None else "proxy not found (it may need to be re-fetched)"
 
     @tool
-    def get_evidence(question_id: str) -> str:
-        """Get the evidence the checklist agent extracted from the filings for one
-        checklist question. Use the question id exactly as it appears in the checklist
-        manifest (the id in square brackets)."""
-        try:
-            return json.dumps(read_evidence(tckr, question_id=question_id))
-        except Exception as e:
-            return f"could not fetch evidence: {e}"
-
-    @tool
     def list_8k_filings(year: int = 0) -> str:
         """List this company's cached 8-K current reports, newest first: id, filing date,
         event date, and the 8-K items (what each filing is about, e.g. earnings results,
@@ -121,20 +109,18 @@ async def run_agent(
 
     agent = create_agent(
         model=chat_model(model, effort),
-        tools=[read_section, grep_filing_tool, grep_proxy_tool, read_proxy, get_evidence, list_8k_filings, read_8k, fetch_filings],
+        tools=[read_section, grep_filing_tool, grep_proxy_tool, read_proxy, list_8k_filings, read_8k, fetch_filings],
         system_prompt=(
             f"You answer questions about {tckr}'s SEC filings.\n\n"
             f"Loaded filing years: {', '.join(map(str, years_loaded)) or 'none'}. Anything outside them must be loaded with fetch_filings before you can read it.\n\n"
             f"Sections the user mentioned (full text, may be empty):\n{mentions_text or '(none)'}\n\n"
             f"Cached filings (year filed | form | period or proxy id, then section):\n{filings_manifest_text or '(none cached)'}\n\n"
-            f"Checklist questions ([id] text):\n{checklist_manifest_text}\n\n"
             "Answer from the mentioned sections first. Call read_section to read any other "
             "section in the filings manifest (use year/form/period/section exactly as written there). "
             "If you don't know which section mentions something, call grep_filing_tool to regex-search a whole "
             "filing, then read_section on the section it points to. "
             "For executive pay, board, governance or shareholder-vote questions, call grep_proxy_tool "
             "on a DEF 14A from the manifest, then read_proxy at a hit's offset. "
-            "Call get_evidence for the evidence behind a checklist question. "
             "For material events (earnings releases, executive changes, acquisitions, etc.) call "
             "list_8k_filings to browse the 8-Ks, then read_8k on the relevant ones. "
             "If the user asks about a year that is not in the loaded years, call fetch_filings with that year (or years) first. "

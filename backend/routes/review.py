@@ -4,7 +4,6 @@ from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter
-from context.checklist_manifest import get_checklist_manifest
 from context.mentions import render_mentions
 from filings.manifest import filings_manifest
 from pydantic import BaseModel
@@ -37,17 +36,16 @@ async def review(tckr:str, req: ReviewRequest):
     session_id = req.session_id or str(uuid4())
 
     # 2. context for THIS company (blocking S3/HTTP/Dynamo calls, so off the event loop)
-    mentions_text, filings_text, checklist_text, history, years_loaded = await asyncio.gather(
+    mentions_text, filings_text, history, years_loaded = await asyncio.gather(
         asyncio.to_thread(render_mentions, tckr, [m.model_dump() for m in req.mentions]),
         asyncio.to_thread(filings_manifest, tckr),
-        asyncio.to_thread(get_checklist_manifest),
         asyncio.to_thread(review_sessions_table.get_history, session_id),
         asyncio.to_thread(companies_table.get_years_loaded, tckr),
     )
 
     async def job(on_progress):
         answer, updated_history = await run_agent(
-            tckr, years_loaded, mentions_text, filings_text, checklist_text, user_text,
+            tckr, years_loaded, mentions_text, filings_text, user_text,
             history=history, on_progress=on_progress, model=req.model, effort=req.effort,
         )
         review_sessions_table.save_history(session_id, updated_history)

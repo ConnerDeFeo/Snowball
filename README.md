@@ -1,18 +1,16 @@
 # Snowball
 
-**Snowball reads a public company's SEC filings and answers a checklist of questions about it — with the raw evidence behind every answer.**
+**Snowball reads a public company’s SEC filings and lets you ask questions about them in plain English.**
 
-Point it at a ticker. It pulls the 10-Ks, 10-Qs, and proxy statements straight from SEC EDGAR, runs a checklist of LLM sub-agents over the specific filing sections you point them at, and returns the evidence they found for each question, year by year, with the quoted source text. There are no scores and no summaries — the evidence is the result. When you want to dig further, you can @-mention a filing section and ask about it in plain English.
+Point it at a ticker. It pulls the 10-Ks, 10-Qs, proxy statements, 8-Ks, insider filings and amendments straight from SEC EDGAR, shows them in per-filing viewers (financial statements, events, insiders, proxies, amendments), and gives you a chat agent that reads the cached filing text to answer questions. You can @-mention a filing section to put it in front of the agent.
 
 ---
 
 ## What it does
 
-- **Fetches filings from EDGAR** — 10-K, 10-Q, and DEF 14A, split into individual filing sections and cached in S3 so the same document is never pulled twice.
-- **Answers an editable checklist** — categories contain questions, and each question has any number of sub-agents, each aimed at one 10-K or 10-Q section. Every sub-agent returns raw evidence per filing across the selected years: what it found, a verbatim snippet, and whether the filing disclosed it at all.
-- **Shows its work** — each finding carries a verbatim quote from a specific section of a specific filing. Nothing is paraphrased into a conclusion.
-- **Answers follow-up questions** — a LangChain agent that can read any cached filing section, pull the stored checklist evidence, and take sections you @-mention as context.
-- **Lets you edit the checklist** — categories, questions, and per-section sub-agent prompts are editable from the UI, versioned, and cache-invalidating.
+- **Fetches filings from EDGAR** — 10-K, 10-Q, DEF 14A, 8-K, insider and amendment filings, split into individual filing sections and cached in S3 so the same document is never pulled twice.
+- **Shows the filings** — financial statements (with custom formulas), events, insiders, proxies and amendments, each with its own viewer.
+- **Answers questions about them** — a LangChain agent that can read or regex-search any cached filing section, browse 8-Ks and proxies, fetch more years on demand, and take sections you @-mention as context.
 
 ---
 
@@ -50,7 +48,7 @@ flowchart LR
     EDGAR[("SEC EDGAR")]
     BR["Anthropic API<br/>Claude"]
     S3[("S3<br/>filing sections")]
-    DDB[("DynamoDB<br/>checklist · evidence")]
+    DDB[("DynamoDB<br/>documents · companies · formulas · sessions")]
 
     UI -->|"HTTP + SSE"| API
     API --> EDGAR
@@ -59,27 +57,17 @@ flowchart LR
     API --> DDB
 ```
 
-**Request path for a checklist run:** the browser opens an SSE stream to the backend, which fetches each unique filing section once, fans out one Claude call per sub-agent per filing, and emits a progress event per completed call — so the UI shows real per-section progress rather than a spinner.
+**Request path for a chat turn:** the browser opens an SSE stream to the backend, which builds context (mentioned sections, a manifest of cached filings), runs the agent, and emits a progress event per tool call before the final answer — so the UI shows what the agent is reading rather than a spinner.
 
 ---
 
 ## Engineering highlights
 
-**The checklist is data, not code.** Categories, questions, and sub-agents live in DynamoDB. Each sub-agent targets a single filing section (`10-K#part_ii_item_7`) with its own prompt. Question and sub-agent versions are part of the evidence cache key, so editing a prompt invalidates exactly that sub-agent's evidence and leaves every other question's cached work intact. Changing how the system thinks requires no deploy.
+**Grounded Q&A over the filings.** The review route gives a LangChain agent tools to read a section, regex-search a whole filing or proxy, list and read 8-Ks, and fetch more filing years. Sections the user @-mentions are injected in full, and a manifest of what’s cached is in the system prompt, so answers come from the actual filing text.
 
-<!-- ![Checklist editor](docs/images/checklist-editor.png) -->
+**Streaming end to end.** Progress events originate in the Python backend and drive a reducer in React. One mechanism, no polling.
 
-**Prompt caching that accounts for its own cost.** Many sub-agents read the same filing section, so each Claude call is split around an explicit `cache_control` breakpoint: the section excerpt forms a byte-identical cached prefix, and only the question and sub-agent directions sit past it. The first sub-agent to touch a block writes the cache; the rest read it back. Critically, caching is disabled when only one sub-agent will read a given block — a cache write costs 1.25x normal input tokens, which is pure waste if nothing reads it. Cache hits and writes are logged per block so the behavior is observable in production, not assumed.
-
-**Evidence is the result.** There's no aggregation step: the sub-agents' findings are stored as-is and read back by question, so the UI and the review agent see exactly what was extracted, not a model's summary of it. A run can be scoped to the whole checklist, one category, or one question, and a question can be limited to the latest filing.
-
-**Concurrency with failure isolation.** LLM fan-out is capped by a semaphore, and the asyncio thread pool is explicitly resized — the default (`min(32, cpu_count + 4)`) caps a 2-vCPU instance below the worker count, and these threads are all I/O-wait, so the ceiling is artificial. A single sub-agent call failing (unparseable JSON after retries, say) is logged and skipped: that sub-agent ends up with less evidence, instead of the whole run aborting.
-
-**Grounded Q&A over the filings.** The review route gives a LangChain agent two tools: `read_section` for any cached filing section, and `get_evidence` for the stored checklist evidence (read through the same code as the UI, so version filtering isn't duplicated). Sections the user @-mentions are injected in full, and a manifest of what's cached is in the system prompt, so answers come from the actual filing text.
-
-**Streaming end to end.** Progress events originate in the Python run loop and drive a reducer in React. One mechanism, no polling.
-
-**Infrastructure as code.** Terraform defines the S3 bucket, five DynamoDB tables and the ECR repository, with remote state in S3 and lockfile-based locking. Containers are built and pushed to ECR via scripts in `scripts/`, then run on EC2 with `docker-compose.prod.yml` pinned to commit-SHA image tags.
+**Infrastructure as code.** Terraform defines the S3 bucket, four DynamoDB tables and the ECR repository, with remote state in S3 and lockfile-based locking. Containers are built and pushed to ECR via scripts in `scripts/`, then run on EC2 with `docker-compose.prod.yml` pinned to commit-SHA image tags.
 
 ---
 
@@ -88,10 +76,9 @@ flowchart LR
 | Technology | Where it's used | Why |
 | --- | --- | --- |
 | **Python + FastAPI** | Backend | Async I/O fan-out, and where the LLM ecosystem lives |
-| **Anthropic API** (Claude Haiku 5.5) | Evidence extraction, Q&A | Direct SDK access with prompt caching |
-| **LangChain** | Review agent | Agent loop with tool calling over filings and evidence |
+| **LangChain + Claude** | Review agent | Agent loop with tool calling over filings |
 | **edgartools** | Document retrieval | Section-level parsing of EDGAR HTML filings |
-| **DynamoDB** | Checklist, evidence, sessions | Composite-key access patterns; no relational needs |
+| **DynamoDB** | Documents, companies, formulas, sessions | Composite-key access patterns; no relational needs |
 | **S3** | Filing section cache | Cheap, durable blob storage for re-retrieval avoidance |
 | **React 19 + TypeScript** | Frontend | Typed contracts against the API surface |
 | **Tailwind** | Styling | Consistency without a parallel CSS codebase |
@@ -103,7 +90,7 @@ flowchart LR
 ## Repo map
 
 ```
-backend/             Python — EDGAR retrieval, checklist, evidence extraction, Q&A agent
+backend/             Python — EDGAR retrieval, filing readers, Q&A agent
 frontend/            React + TypeScript + Tailwind
 terraform/           S3, DynamoDB, ECR (EKS and VPC modules commented out)
 scripts/             ECR login/push, endpoint smoke tests

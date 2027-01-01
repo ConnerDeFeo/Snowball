@@ -1,12 +1,10 @@
 import LoadEarlier from '../company/LoadEarlier'
 import ViewNav from './ViewNav'
-import CompanyActions from '../company/CompanyActions'
-import Button from '../../shared/Button'
 import ProgressBar from '../../shared/ProgressBar'
-import { isRunActive } from '../../hooks/evidenceRunReducer'
-import type { RunState } from '../../hooks/evidenceRunReducer'
+import Button from '../../shared/Button'
+import { isFetchActive } from '../../hooks/filingsFetchReducer'
+import type { FetchState } from '../../hooks/filingsFetchReducer'
 import type { CompanyView } from '../../constants/companyViews'
-import type { EvidenceCategory } from '../../services/types/EvidenceTypes'
 
 interface CompanyControlsProps {
   tckr: string
@@ -15,27 +13,21 @@ interface CompanyControlsProps {
   onLoadYear: (year: number) => void
   view: CompanyView
   onViewChange: (view: CompanyView) => void
-  checklistCount: string
-  categories: EvidenceCategory[]
-  selectedCategoryId: string | undefined
-  onSelectCategory: (id: string) => void
   onFetchFilings: () => void
-  onRunChecklist: () => void
-  onCancelRun: () => void
-  runState: RunState
+  fetchState: FetchState
 }
 
 function CompanyControls(p: CompanyControlsProps) {
-  const { runState } = p
-  const active = isRunActive(runState)
+  const { fetchState } = p
+  const active = isFetchActive(fetchState)
 
   return (
     <section className="flex flex-col gap-3 pr-4">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-slate-800">{p.tckr}</h1>
         {active ? (
-          <div className="w-28" title={`${runState.completed}/${runState.total}`}>
-            <ProgressBar completed={runState.completed} total={runState.total} />
+          <div className="w-28" title={`${fetchState.completed}/${fetchState.total}`}>
+            <ProgressBar completed={fetchState.completed} total={fetchState.total} />
           </div>
         ) : (
           <Button variant="ghost" size="xs" onClick={p.onFetchFilings}>
@@ -49,21 +41,7 @@ function CompanyControls(p: CompanyControlsProps) {
         busy={active}
         onLoad={p.onLoadYear}
       />
-      <ViewNav
-        value={p.view}
-        onChange={p.onViewChange}
-        checklistCount={p.checklistCount}
-        categories={p.categories}
-        selectedCategoryId={p.selectedCategoryId}
-        onSelectCategory={p.onSelectCategory}
-        checklistFooter={
-          <CompanyActions
-            active={active}
-            onRun={p.onRunChecklist}
-            onCancel={p.onCancelRun}
-          />
-        }
-      />
+      <ViewNav value={p.view} onChange={p.onViewChange} />
     </section>
   )
 }

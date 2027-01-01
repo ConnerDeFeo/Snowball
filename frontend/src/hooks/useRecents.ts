@@ -28,11 +28,6 @@ function fetchCompanies(): Promise<RecentCompany[]> {
   return pending
 }
 
-// The company opened most recently in this browser, if any.
-export function lastCompany(): RecentCompany | undefined {
-  return readLocalRecents()[0]
-}
-
 export function recordRecent(ticker: string, market: Market = DEFAULT_MARKET) {
   const existing = readLocalRecents(market).filter((r) => r.ticker !== ticker)
   writeLocalRecents(market, [{ ticker }, ...existing])

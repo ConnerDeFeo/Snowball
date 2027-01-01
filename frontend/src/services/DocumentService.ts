@@ -1,5 +1,5 @@
 import { stream } from './API'
-import type { DocumentsFrame } from './types/EvidenceTypes'
+import type { DocumentsFrame } from './types/DocumentsTypes'
 
 // No year loads the default window (also picks up new filings); a year loads just that filing year.
 export function streamDocuments(

@@ -5,11 +5,11 @@ from utils.dynamo import companies_table
 router = APIRouter()
 
 
-# Companies the user has opened, most recently graded first.
+# Companies the user has opened, alphabetical.
 @router.get("/companies")
 def list_companies():
     items = companies_table.scan_all()
-    items.sort(key=lambda item: item.get("last_graded_at", ""), reverse=True)
+    items.sort(key=lambda item: item["tckr"])
     return [{"ticker": item["tckr"]} for item in items]
 
 

@@ -2,7 +2,7 @@ import json
 
 from document_retrieval.financial_statements import PERIOD_COLUMN
 from enums.FormType import FormType
-from evidence.plan_work import sort_key
+from filings.sort_key import sort_key
 from utils.s3 import list_keys, retrieve_many
 
 FILE_NAME = "statements.json"

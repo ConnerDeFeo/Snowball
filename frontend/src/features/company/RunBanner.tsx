@@ -1,13 +1,11 @@
 import ProgressBar from '../../shared/ProgressBar'
-import { displaySection } from '../../constants/categories'
-import type { RunState } from '../../hooks/evidenceRunReducer'
-import type { Section } from '../../enums/Sections'
+import type { FetchState } from '../../hooks/filingsFetchReducer'
 
 interface RunBannerProps {
-  state: RunState
+  state: FetchState
 }
 
-// Compact run progress: a bar with a short title, and the current filing below it.
+// Compact filings-download progress: a bar with a short title, and the current form below it.
 function RunBanner({ state }: RunBannerProps) {
   if (state.phase === 'idle' || state.phase === 'done') return null
 
@@ -15,17 +13,12 @@ function RunBanner({ state }: RunBannerProps) {
     return <p className="text-sm font-medium text-rose-700">{state.detail}</p>
   }
 
-  const isDocs = state.phase === 'fetching-docs'
-  const where = isDocs
-    ? state.currentForm
-    : state.current && `${state.current.form} ${state.current.year} ${displaySection(state.current.section as Section)}`
-  const title = isDocs ? 'Filings' : 'Checklist'
-  const label = state.total > 0 ? `${title} ${state.completed}/${state.total}` : `${title}…`
+  const label = state.total > 0 ? `Filings ${state.completed}/${state.total}` : 'Filings…'
 
   return (
     <div>
       <ProgressBar completed={state.completed} total={state.total} label={label} />
-      {where && <p className="mt-1 truncate text-xs text-slate-400">{where}</p>}
+      {state.currentForm && <p className="mt-1 truncate text-xs text-slate-400">{state.currentForm}</p>}
     </div>
   )
 }

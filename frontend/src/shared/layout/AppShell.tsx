@@ -3,15 +3,13 @@ import Sidebar from '../../features/sidebar/Sidebar'
 
 interface AppShellProps {
   controls?: React.ReactNode
-  onEditChecklist?: () => void
-  editingChecklist?: boolean
   children: React.ReactNode
 }
 
 const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
 
 // Left control panel + main area. On small screens the panel is an off-canvas drawer.
-function AppShell({ controls, onEditChecklist, editingChecklist, children }: AppShellProps) {
+function AppShell({ controls, children }: AppShellProps) {
   const [open, setOpen] = useState(isDesktop)
 
   // Close the drawer after navigating (links, or anything marked data-close).
@@ -28,7 +26,7 @@ function AppShell({ controls, onEditChecklist, editingChecklist, children }: App
           open ? 'translate-x-0' : '-translate-x-full lg:hidden'
         }`}
       >
-        <Sidebar onEditChecklist={onEditChecklist} editingChecklist={editingChecklist} onClose={() => setOpen(false)}>
+        <Sidebar onClose={() => setOpen(false)}>
           {controls}
         </Sidebar>
       </aside>

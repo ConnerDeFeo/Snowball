@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
-from checklist.keys import new_id
 from utils.dynamo import formulas_table
+from utils.ids import new_id
 
 router = APIRouter()
 

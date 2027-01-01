@@ -6,7 +6,7 @@ client = dynamo_client()
 table = client.Table(TABLE_NAME)
 
 # Item: tckr, years_loaded (number set of filing years fetched), no_earlier
-# (nothing exists before the oldest loaded year), last_graded_at.
+# (nothing exists before the oldest loaded year).
 # Each writer touches only its own attributes, so they never overwrite each other.
 
 def get(tckr: str) -> dict | None:
@@ -29,14 +29,6 @@ def set_no_earlier(tckr: str) -> None:
         Key={"tckr": tckr},
         UpdateExpression="SET no_earlier = :t",
         ExpressionAttributeValues={":t": True},
-    )
-
-# Stamps the ticker's last checklist run so /companies can sort by it.
-def mark_graded(tckr: str, last_graded_at: str) -> None:
-    table.update_item(
-        Key={"tckr": tckr},
-        UpdateExpression="SET last_graded_at = :t",
-        ExpressionAttributeValues={":t": last_graded_at},
     )
 
 def scan_all() -> list[dict]:

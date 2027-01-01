@@ -1,14 +1,14 @@
 import RunBanner from './RunBanner'
 import { useScrollMemory } from '../../hooks/useScrollMemory'
-import type { RunState } from '../../hooks/evidenceRunReducer'
+import type { FetchState } from '../../hooks/filingsFetchReducer'
 
 interface ViewFrameProps {
-  state: RunState
+  state: FetchState
   fill?: boolean // the child manages its own scrolling
   children: React.ReactNode
 }
 
-// A company tab: run progress on top, the view below.
+// A company tab: filings-download progress on top, the view below.
 function ViewFrame({ state, fill, children }: ViewFrameProps) {
   const scrollMemory = useScrollMemory()
   const banner = (

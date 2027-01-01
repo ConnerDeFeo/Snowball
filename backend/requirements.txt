@@ -3,7 +3,6 @@ uvicorn[standard]
 gunicorn
 pydantic
 boto3
-anthropic
 langchain
 langchain-anthropic
 edgartools

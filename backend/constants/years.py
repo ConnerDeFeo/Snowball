@@ -1,8 +1,7 @@
 from datetime import datetime, timezone
 
 DEFAULT_LOAD_YEARS = 3  # how many recent years a company's filings load by default
-DEFAULT_YEARS_BACK = 5  # how far back a checklist question looks by default
-MAX_YEARS_BACK = 10     # the most a checklist question may ask for
+DEFAULT_YEARS_BACK = 5  # most years the chat agent may fetch in one call
 MIN_YEAR = 2000         # EDGAR full-text filings don't go meaningfully further back
 
 
