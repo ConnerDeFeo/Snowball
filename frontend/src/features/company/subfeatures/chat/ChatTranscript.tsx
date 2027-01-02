@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import ChatMessage from './ChatMessage'
 import { useScrollToBottom } from '../../../../hooks/useScrollToBottom'
 import { useScrollMemory } from '../../../../hooks/useScrollMemory'
-import Spinner from '../../../../shared/Spinner'
 import { CHAT_SUGGESTIONS } from '../../../../constants/chatSuggestions'
 import { FETCH_FILINGS_TOOL } from '../../../../constants/chatTools'
 import type { ChatMessage as ChatMessageType, ChatPart } from '../../../../hooks/useChat'
@@ -50,11 +49,10 @@ function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscrip
     )
   }
 
-  // Waiting: nothing has streamed yet, or the last thing was a tool call still running.
+  // A fetch_filings call that is still the last thing streamed is slow enough to explain.
   const lastPart = live[live.length - 1]
-  const waiting = busy && (!lastPart || lastPart.kind === 'tool')
   const fetchingYears =
-    lastPart?.kind === 'tool' && lastPart.tool === FETCH_FILINGS_TOOL && Array.isArray(lastPart.args.years)
+    busy && lastPart?.kind === 'tool' && lastPart.tool === FETCH_FILINGS_TOOL && Array.isArray(lastPart.args.years)
       ? lastPart.args.years.join(', ')
       : null
 
@@ -67,12 +65,12 @@ function ChatTranscript({ tckr, messages, live, busy, onSuggest }: ChatTranscrip
           </div>
         ))}
         {busy && live.length > 0 && <ChatMessage role="assistant" text="" parts={live} streaming />}
-        {waiting && fetchingYears && (
-          <p className="flex items-center gap-2 text-sm text-slate-500">
-            <Spinner /> Loading {fetchingYears} filings from SEC EDGAR… this can take a minute.
+        {fetchingYears && (
+          <p className="text-sm text-slate-500">
+            Loading {fetchingYears} filings from SEC EDGAR… this can take a minute.
           </p>
         )}
-        {waiting && !fetchingYears && <p className="animate-pulse text-sm text-slate-400">Thinking…</p>}
+        {busy && live.length === 0 && <p className="animate-pulse text-sm text-slate-400">Thinking…</p>}
       </div>
     </div>
   )

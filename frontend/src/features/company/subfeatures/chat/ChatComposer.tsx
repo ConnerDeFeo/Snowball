@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { useChatDraft } from '../../../../hooks/useChatDraft'
 import ModelPicker from './ModelPicker'
+import QuotePreview from './QuotePreview'
 import Button from '../../../../shared/Button'
 import { CHAT_DISCLOSURE } from '../../../../constants/chat'
 import type { ChatEffort, ChatModel } from '../../../../constants/chatModels'
@@ -10,6 +11,8 @@ interface ChatComposerProps {
   draft: ReturnType<typeof useChatDraft>
   onSend: (text: string) => void
   onStop: () => void
+  quote: string | null
+  onRemoveQuote: () => void
   inputRef: React.RefObject<HTMLTextAreaElement | null>
   model: ChatModel
   onModelChange: (model: ChatModel) => void
@@ -18,7 +21,7 @@ interface ChatComposerProps {
   onNewChat?: () => void // omitted when there is nothing to reset
 }
 
-function ChatComposer({ busy, draft, onSend, onStop, inputRef, model, onModelChange, effort, onEffortChange, onNewChat }: ChatComposerProps) {
+function ChatComposer({ busy, draft, onSend, onStop, quote, onRemoveQuote, inputRef, model, onModelChange, effort, onEffortChange, onNewChat }: ChatComposerProps) {
   const [text, setText] = useState(draft.get)
 
   function update(value: string) {
@@ -43,6 +46,11 @@ function ChatComposer({ busy, draft, onSend, onStop, inputRef, model, onModelCha
   return (
     <div className="mx-auto w-full max-w-3xl p-3 pb-2">
       <div className="rounded-2xl border border-secondary-ice bg-primary px-3 py-2 focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/30">
+        {quote && (
+          <div className="py-1">
+            <QuotePreview quote={quote} onRemove={onRemoveQuote} />
+          </div>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}
