@@ -1,5 +1,4 @@
 import TickerSearch from '../../shared/TickerSearch'
-import RecentList from './RecentList'
 import MarketPicker from './MarketPicker'
 
 interface SidebarProps {
@@ -29,7 +28,6 @@ function Sidebar({ children, onClose }: SidebarProps) {
 
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
         {children}
-        <RecentList />
       </div>
     </div>
   )

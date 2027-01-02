@@ -5,14 +5,6 @@ from utils.dynamo import companies_table
 router = APIRouter()
 
 
-# Companies the user has opened, alphabetical.
-@router.get("/companies")
-def list_companies():
-    items = companies_table.scan_all()
-    items.sort(key=lambda item: item["tckr"])
-    return [{"ticker": item["tckr"]} for item in items]
-
-
 # Which filing years are loaded, and whether nothing exists before the oldest of them.
 @router.get("/companies/{tckr}/coverage")
 def coverage(tckr: str):

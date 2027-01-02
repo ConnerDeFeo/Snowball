@@ -1,5 +1,4 @@
 from utils.aws_clients import dynamo_client
-from utils.dynamo.paginate import collect
 
 TABLE_NAME = "snowball_companies"
 client = dynamo_client()
@@ -30,6 +29,3 @@ def set_no_earlier(tckr: str) -> None:
         UpdateExpression="SET no_earlier = :t",
         ExpressionAttributeValues={":t": True},
     )
-
-def scan_all() -> list[dict]:
-    return collect(table.scan)

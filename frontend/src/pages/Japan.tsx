@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import AppShell from '../shared/layout/AppShell'
 import ViewNav from '../features/sidebar/ViewNav'
@@ -13,7 +12,6 @@ import { useChatPanel } from '../hooks/useChatPanel'
 import { useTickerData } from '../hooks/useTickerData'
 import { useFinancialsSelection } from '../hooks/useFinancialsSelection'
 import { useFormulas } from '../hooks/useFormulas'
-import { recordRecent } from '../hooks/useRecents'
 
 // A Japanese company: chat and financials only, both from EDINET filings.
 function Japan() {
@@ -24,10 +22,6 @@ function Japan() {
   const financialsSelection = useFinancialsSelection()
   const financials = useTickerData(code, getJapanFinancials, 'Failed to load financial statements')
   const formulas = useFormulas(code)
-
-  useEffect(() => {
-    if (code) recordRecent(code, 'jp')
-  }, [code])
 
   const controls = (
     <section className="flex flex-col gap-3 pr-4">

@@ -18,7 +18,6 @@ import { useCompanyData } from '../hooks/useCompanyData';
 import { useFormulas } from '../hooks/useFormulas';
 import { useFinancialsSelection } from '../hooks/useFinancialsSelection';
 import { useDocSelection } from '../hooks/useDocSelection';
-import { recordRecent } from '../hooks/useRecents';
 
 function Company() {
   const { tckr = '' } = useParams<{ tckr: string }>()
@@ -34,8 +33,7 @@ function Company() {
   const { state, start, cancel } = useFilingsFetch(tckr)
 
   useEffect(() => {
-    if (tckr) recordRecent(tckr)
-    cancel() // clear the previous company's fetch state (and its error banner)
+    cancel()// clear the previous company's fetch state (and its error banner)
   }, [tckr, cancel])
 
   // A finished fetch may have just downloaded new filings, so reload their statements, events and loaded years.
